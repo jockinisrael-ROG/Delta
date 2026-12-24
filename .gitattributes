@@ -7,3 +7,5 @@
 *.mjs text eol=lf
 *.cmd text eol=crlf
 *.bat text eol=crlf
+
+tests/install/bash/stubs/* text eol=lf
