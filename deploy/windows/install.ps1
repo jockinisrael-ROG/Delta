@@ -284,7 +284,7 @@ if (-not (Test-Path $installRoot)) {
 $repoUrl = if ($env:OPENJARVIS_REPO_URL) {
     $env:OPENJARVIS_REPO_URL
 } else {
-    ''
+    'https://github.com/jockinisrael-ROG/Delta.git'
 }
 
 if (Test-Path (Join-Path $srcDir '.git')) {
