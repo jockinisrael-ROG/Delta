@@ -34,7 +34,10 @@
       "advisories": [
         "PYSEC-2026-4403",
         "PYSEC-2026-4405",
-        "PYSEC-2026-4406"
+        "PYSEC-2026-4406",
+        "GHSA-8w9h-qcf8-jg86",
+        "GHSA-xx49-6mph-j9xm",
+        "GHSA-x24x-6cph-g679"
       ],
       "reason": "No fixed orjson release exists: every release through 3.13.0, the latest, carries these advisories, and 3.12+ adds one more, so an update cannot clear them. Ultron does not import orjson; it is locked only through the optional learning-dspy extra (DSPy 3.5.0) and the optional openhands extra (openhands-sdk via lmnr tracing), so the core install does not include it. The serializer overflow is still reachable when those extras serialize untrusted model output, so this short exception must be removed as soon as a patched release ships.",
       "upstream": "https://pypi.org/pypi/orjson/3.11.7/json",
@@ -94,6 +97,61 @@
         "RUSTSEC-2026-0372"
       ],
       "reason": "zbus 5 and zbus 4, still required by the latest Tauri notification and single-instance plugins and by the keyring 3 credential backend, use these standalone derive macros. This is a maintenance-only migration notice, not a vulnerability; changing the backend requires separate credential persistence validation.",
+      "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0372.html",
+      "expires": "2027-03-10"
+    },
+    {
+      "lockfile": "uv.lock",
+      "package": "pillow",
+      "version": "13.0.0",
+      "advisories": [
+        "GHSA-rr9w-vmjp-9cg9"
+      ],
+      "reason": "No patched Pillow release exists (13.0.0 is the latest release on PyPI). The advisory affects PIL.ImageMath integer division/modulo on untrusted expressions; DELTA does not import or call ImageMath anywhere. Re-review when Pillow ships a patched release.",
+      "upstream": "https://github.com/advisories/GHSA-rr9w-vmjp-9cg9",
+      "expires": "2027-03-10"
+    },
+    {
+      "lockfile": "frontend/src-tauri/Cargo.lock",
+      "package": "chrono",
+      "version": "0.4.45",
+      "advisories": [
+        "RUSTSEC-2026-0543"
+      ],
+      "reason": "Maintenance-only notice (no vulnerability, no patched release). Inherited transitively through Tauri dependencies; remove once upstream migrates.",
+      "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0543.html",
+      "expires": "2027-03-10"
+    },
+    {
+      "lockfile": "frontend/src-tauri/Cargo.lock",
+      "package": "zbus_names",
+      "version": "3.0.0",
+      "advisories": [
+        "RUSTSEC-2026-0371"
+      ],
+      "reason": "zbus 4 (required transitively by keyring 3 through secret-service 4) uses standalone zbus_names 3.0.0. Same maintenance-only notice already tracked for zbus_names 4.3.2; not a vulnerability.",
+      "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0371.html",
+      "expires": "2027-03-10"
+    },
+    {
+      "lockfile": "frontend/src-tauri/Cargo.lock",
+      "package": "zvariant",
+      "version": "4.2.0",
+      "advisories": [
+        "RUSTSEC-2026-0370"
+      ],
+      "reason": "zbus 4 (required transitively by keyring 3 through secret-service 4) uses standalone zvariant 4.2.0. Same maintenance-only notice already tracked for zvariant 5.12.0; not a vulnerability.",
+      "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0370.html",
+      "expires": "2027-03-10"
+    },
+    {
+      "lockfile": "frontend/src-tauri/Cargo.lock",
+      "package": "zvariant_derive",
+      "version": "4.2.0",
+      "advisories": [
+        "RUSTSEC-2026-0372"
+      ],
+      "reason": "zbus 4 (required transitively by keyring 3 through secret-service 4) uses standalone zvariant_derive 4.2.0. Same maintenance-only notice already tracked for zvariant_derive 5.12.0; not a vulnerability.",
       "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0372.html",
       "expires": "2027-03-10"
     }
