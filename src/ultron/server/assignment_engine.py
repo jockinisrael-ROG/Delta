@@ -7,10 +7,8 @@ complete question coverage, and verified rendered-page/disk integrity.
 
 from __future__ import annotations
 
-import io
 import math
 import re
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -37,7 +35,9 @@ _BOX_ART_RE = re.compile(r"[┌┐└┘│─├┤┬┴┼▲▼◀▶╔╗�
 _ARROW_FLOW_RE = re.compile(r"\s*(?:->|-->|=>|==>|\u2192|\u27f6|\u21d2)\s*")
 
 
-def _load_font(size: int, *, bold: bool = False, mono: bool = False) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
+def _load_font(
+    size: int, *, bold: bool = False, mono: bool = False
+) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
     candidates: list[str] = []
     if mono:
         candidates = [
@@ -66,7 +66,9 @@ def _load_font(size: int, *, bold: bool = False, mono: bool = False) -> ImageFon
     return ImageFont.load_default()
 
 
-def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font: Any, max_width: int) -> list[str]:
+def _wrap_text(
+    draw: ImageDraw.ImageDraw, text: str, font: Any, max_width: int
+) -> list[str]:
     words = (text or "").split()
     if not words:
         return []
@@ -130,9 +132,14 @@ def render_diagram_png(spec: dict[str, Any], out_path: Path) -> Path:
             nodes.append(
                 {
                     "id": str(n.get("id") or f"n{idx}"),
-                    "label": str(n.get("label") or n.get("name") or f"Step {idx}").strip(),
+                    "label": str(
+                        n.get("label") or n.get("name") or f"Step {idx}"
+                    ).strip(),
                     "sublabel": str(n.get("sublabel") or n.get("detail") or "").strip(),
-                    "shape": str(n.get("shape") or ("diamond" if "?" in str(n.get("label") or "") else "box")).lower(),
+                    "shape": str(
+                        n.get("shape")
+                        or ("diamond" if "?" in str(n.get("label") or "") else "box")
+                    ).lower(),
                 }
             )
         else:
@@ -143,22 +150,29 @@ def render_diagram_png(spec: dict[str, Any], out_path: Path) -> Path:
                     "id": f"n{idx}",
                     "label": m_sub.group(1).strip() if m_sub else lbl,
                     "sublabel": m_sub.group(2).strip() if m_sub else "",
-                    "shape": "diamond" if (kind == "flowchart" and "?" in lbl) else "box",
+                    "shape": "diamond"
+                    if (kind == "flowchart" and "?" in lbl)
+                    else "box",
                 }
             )
     if not nodes:
-        nodes = [{"id": "n1", "label": title or "Process", "sublabel": "", "shape": "box"}]
+        nodes = [
+            {"id": "n1", "label": title or "Process", "sublabel": "", "shape": "box"}
+        ]
 
     edges = list(spec.get("edges") or [])
     if not edges and len(nodes) >= 2:
-        edges = [{"from": nodes[i]["id"], "to": nodes[i + 1]["id"], "label": ""} for i in range(len(nodes) - 1)]
+        edges = [
+            {"from": nodes[i]["id"], "to": nodes[i + 1]["id"], "label": ""}
+            for i in range(len(nodes) - 1)
+        ]
 
     palette = [
-        ((239, 246, 255), (37, 99, 235), (30, 58, 138)),   # blue
-        ((240, 253, 250), (13, 148, 136), (19, 78, 74)),   # teal
-        ((254, 243, 199), (217, 119, 6), (120, 53, 15)),   # amber
+        ((239, 246, 255), (37, 99, 235), (30, 58, 138)),  # blue
+        ((240, 253, 250), (13, 148, 136), (19, 78, 74)),  # teal
+        ((254, 243, 199), (217, 119, 6), (120, 53, 15)),  # amber
         ((243, 232, 255), (124, 58, 237), (76, 29, 149)),  # violet
-        ((236, 253, 245), (5, 150, 105), (6, 78, 59)),     # emerald
+        ((236, 253, 245), (5, 150, 105), (6, 78, 59)),  # emerald
     ]
 
     W = 1600
@@ -174,7 +188,13 @@ def render_diagram_png(spec: dict[str, Any], out_path: Path) -> Path:
     f_edge = _load_font(19, bold=True)
 
     # Outer card border & header
-    draw.rounded_rectangle([24, 24, W - 24, H - 24], radius=22, fill=(255, 255, 255), outline=(203, 213, 225), width=3)
+    draw.rounded_rectangle(
+        [24, 24, W - 24, H - 24],
+        radius=22,
+        fill=(255, 255, 255),
+        outline=(203, 213, 225),
+        width=3,
+    )
     tb = draw.textbbox((0, 0), title, font=f_title)
     draw.text(((W - (tb[2] - tb[0])) // 2, 48), title, fill=(15, 23, 42), font=f_title)
     draw.line([(80, 106), (W - 80, 106)], fill=(226, 232, 240), width=3)
@@ -202,23 +222,56 @@ def render_diagram_png(spec: dict[str, Any], out_path: Path) -> Path:
         fill_rgb, border_rgb, txt_rgb = palette[i % len(palette)]
         # Shadow
         if nd["shape"] == "diamond":
-            pts_sh = [(cx + 4, y0 + 6), (x0 + box_w + 4, cy + 6), (cx + 4, y0 + box_h + 6), (x0 + 4, cy + 6)]
+            pts_sh = [
+                (cx + 4, y0 + 6),
+                (x0 + box_w + 4, cy + 6),
+                (cx + 4, y0 + box_h + 6),
+                (x0 + 4, cy + 6),
+            ]
             draw.polygon(pts_sh, fill=(226, 232, 240))
             pts = [(cx, y0), (x0 + box_w, cy), (cx, y0 + box_h), (x0, cy)]
             draw.polygon(pts, fill=fill_rgb, outline=border_rgb)
             draw.line([*pts, pts[0]], fill=border_rgb, width=4)
         elif nd["shape"] in {"oval", "pill"}:
-            draw.rounded_rectangle([x0 + 4, y0 + 6, x0 + box_w + 4, y0 + box_h + 6], radius=70, fill=(226, 232, 240))
-            draw.rounded_rectangle([x0, y0, x0 + box_w, y0 + box_h], radius=70, fill=fill_rgb, outline=border_rgb, width=4)
+            draw.rounded_rectangle(
+                [x0 + 4, y0 + 6, x0 + box_w + 4, y0 + box_h + 6],
+                radius=70,
+                fill=(226, 232, 240),
+            )
+            draw.rounded_rectangle(
+                [x0, y0, x0 + box_w, y0 + box_h],
+                radius=70,
+                fill=fill_rgb,
+                outline=border_rgb,
+                width=4,
+            )
         else:
-            draw.rounded_rectangle([x0 + 5, y0 + 7, x0 + box_w + 5, y0 + box_h + 7], radius=18, fill=(226, 232, 240))
-            draw.rounded_rectangle([x0, y0, x0 + box_w, y0 + box_h], radius=18, fill=fill_rgb, outline=border_rgb, width=4)
+            draw.rounded_rectangle(
+                [x0 + 5, y0 + 7, x0 + box_w + 5, y0 + box_h + 7],
+                radius=18,
+                fill=(226, 232, 240),
+            )
+            draw.rounded_rectangle(
+                [x0, y0, x0 + box_w, y0 + box_h],
+                radius=18,
+                fill=fill_rgb,
+                outline=border_rgb,
+                width=4,
+            )
             # Top accent bar
-            draw.rounded_rectangle([x0, y0, x0 + box_w, y0 + 14], radius=10, fill=border_rgb)
+            draw.rounded_rectangle(
+                [x0, y0, x0 + box_w, y0 + 14], radius=10, fill=border_rgb
+            )
 
         lbl_lines = _wrap_text(draw, nd["label"], f_node, box_w - 28)[:2]
-        sub_lines = _wrap_text(draw, nd["sublabel"], f_sub, box_w - 28)[:2] if nd["sublabel"] else []
-        total_txt_h = len(lbl_lines) * 32 + (len(sub_lines) * 26 + (8 if sub_lines else 0))
+        sub_lines = (
+            _wrap_text(draw, nd["sublabel"], f_sub, box_w - 28)[:2]
+            if nd["sublabel"]
+            else []
+        )
+        total_txt_h = len(lbl_lines) * 32 + (
+            len(sub_lines) * 26 + (8 if sub_lines else 0)
+        )
         ty = cy - total_txt_h // 2 + 4
         for line in lbl_lines:
             bb = draw.textbbox((0, 0), line, font=f_node)
@@ -228,7 +281,12 @@ def render_diagram_png(spec: dict[str, Any], out_path: Path) -> Path:
             ty += 6
             for line in sub_lines:
                 bb = draw.textbbox((0, 0), line, font=f_sub)
-                draw.text((cx - (bb[2] - bb[0]) // 2, ty), line, fill=(71, 85, 105), font=f_sub)
+                draw.text(
+                    (cx - (bb[2] - bb[0]) // 2, ty),
+                    line,
+                    fill=(71, 85, 105),
+                    font=f_sub,
+                )
                 ty += 25
 
     # Draw connectors
@@ -281,7 +339,14 @@ def render_chart_png(spec: dict[str, Any], out_path: Path) -> Path:
 
     tb = draw.textbbox((0, 0), title, font=f_title)
     draw.text(((W - (tb[2] - tb[0])) // 2, 32), title, fill=(15, 23, 42), font=f_title)
-    colors = [(37, 99, 235), (13, 148, 136), (217, 119, 6), (124, 58, 237), (220, 38, 38), (5, 150, 105)]
+    colors = [
+        (37, 99, 235),
+        (13, 148, 136),
+        (217, 119, 6),
+        (124, 58, 237),
+        (220, 38, 38),
+        (5, 150, 105),
+    ]
 
     if ctype == "pie" and sum(max(0.0, v) for v in values) > 0:
         total = sum(max(0.0, v) for v in values)
@@ -290,12 +355,24 @@ def render_chart_png(spec: dict[str, Any], out_path: Path) -> Path:
         for i, (lbl, val) in enumerate(zip(labels, values)):
             v = max(0.0, val)
             sweep = (v / total) * 360.0
-            draw.pieslice([cx - rad, cy - rad, cx + rad, cy + rad], start=start, end=start + sweep, fill=colors[i % len(colors)], outline=(255, 255, 255), width=3)
+            draw.pieslice(
+                [cx - rad, cy - rad, cx + rad, cy + rad],
+                start=start,
+                end=start + sweep,
+                fill=colors[i % len(colors)],
+                outline=(255, 255, 255),
+                width=3,
+            )
             start += sweep
             ly = 190 + i * 52
             draw.rectangle([780, ly, 812, ly + 32], fill=colors[i % len(colors)])
             pct = (v / total) * 100.0
-            draw.text((830, ly + 4), f"{lbl}: {val:g} ({pct:.1f}%)", fill=(30, 41, 59), font=f_lbl)
+            draw.text(
+                (830, ly + 4),
+                f"{lbl}: {val:g} ({pct:.1f}%)",
+                fill=(30, 41, 59),
+                font=f_lbl,
+            )
     else:
         left, top, right, bottom = 130, 120, W - 90, H - 130
         vmax = max(max(values), 1.0) * 1.15
@@ -304,7 +381,9 @@ def render_chart_png(spec: dict[str, Any], out_path: Path) -> Path:
             draw.line([(left, gy), (right, gy)], fill=(226, 232, 240), width=2)
             tick = f"{(vmax * g / 4):.1f}".rstrip("0").rstrip(".")
             draw.text((40, gy - 12), tick, fill=(100, 116, 139), font=f_lbl)
-        draw.line([(left, top), (left, bottom), (right, bottom)], fill=(51, 65, 85), width=3)
+        draw.line(
+            [(left, top), (left, bottom), (right, bottom)], fill=(51, 65, 85), width=3
+        )
 
         slot = (right - left) / max(len(labels), 1)
         pts: list[tuple[int, int]] = []
@@ -316,17 +395,36 @@ def render_chart_png(spec: dict[str, Any], out_path: Path) -> Path:
                 pts.append((cx, by))
             else:
                 bw = min(110, max(36, int(slot * 0.58)))
-                draw.rounded_rectangle([cx - bw // 2, by, cx + bw // 2, bottom], radius=8, fill=colors[i % len(colors)])
+                draw.rounded_rectangle(
+                    [cx - bw // 2, by, cx + bw // 2, bottom],
+                    radius=8,
+                    fill=colors[i % len(colors)],
+                )
             vtxt = f"{val:g}"
             vb = draw.textbbox((0, 0), vtxt, font=f_val)
-            draw.text((cx - (vb[2] - vb[0]) // 2, by - 32), vtxt, fill=(15, 23, 42), font=f_val)
+            draw.text(
+                (cx - (vb[2] - vb[0]) // 2, by - 32),
+                vtxt,
+                fill=(15, 23, 42),
+                font=f_val,
+            )
             short_lbl = lbl[:18]
             lb = draw.textbbox((0, 0), short_lbl, font=f_lbl)
-            draw.text((cx - (lb[2] - lb[0]) // 2, bottom + 18), short_lbl, fill=(51, 65, 85), font=f_lbl)
+            draw.text(
+                (cx - (lb[2] - lb[0]) // 2, bottom + 18),
+                short_lbl,
+                fill=(51, 65, 85),
+                font=f_lbl,
+            )
         if ctype == "line" and len(pts) >= 2:
             draw.line(pts, fill=(37, 99, 235), width=5)
             for px, py in pts:
-                draw.ellipse([px - 9, py - 9, px + 9, py + 9], fill=(255, 255, 255), outline=(37, 99, 235), width=4)
+                draw.ellipse(
+                    [px - 9, py - 9, px + 9, py + 9],
+                    fill=(255, 255, 255),
+                    outline=(37, 99, 235),
+                    width=4,
+                )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     img.save(str(out_path), format="PNG")
@@ -350,7 +448,9 @@ def _parse_flow_nodes(line: str, sub_line: str = "") -> list[dict[str, str]]:
     for idx, p in enumerate(parts, 1):
         m = re.match(r"^(.+?)\s*\(([^()]{2,60})\)\s*$", p)
         lbl = m.group(1).strip() if m else p
-        sub = m.group(2).strip() if m else (subs[idx - 1] if idx - 1 < len(subs) else "")
+        sub = (
+            m.group(2).strip() if m else (subs[idx - 1] if idx - 1 < len(subs) else "")
+        )
         out.append({"id": f"n{idx}", "label": lbl[:45], "sublabel": sub[:55]})
     return out
 
@@ -374,26 +474,62 @@ def parse_assignment_blocks(
         for sec in sections:
             h = _clean_inline(str(sec.get("heading") or ""))
             if h:
-                lvl = 1 if _QUESTION_LINE_RE.match(h) or sec.get("level") == 1 else int(sec.get("level") or 2)
-                blocks.append({"type": "question" if _QUESTION_LINE_RE.match(h) else "heading", "level": lvl, "text": h})
+                lvl = (
+                    1
+                    if _QUESTION_LINE_RE.match(h) or sec.get("level") == 1
+                    else int(sec.get("level") or 2)
+                )
+                blocks.append(
+                    {
+                        "type": "question" if _QUESTION_LINE_RE.match(h) else "heading",
+                        "level": lvl,
+                        "text": h,
+                    }
+                )
             body = str(sec.get("body") or "").strip()
             if body:
                 sub = parse_assignment_blocks("", body)
                 blocks.extend(sub["blocks"])
                 unresolved_placeholders.extend(sub["unresolved_placeholders"])
             if sec.get("code"):
-                blocks.append({"type": "code", "lang": str(sec.get("lang") or "python"), "text": str(sec["code"]).strip()})
+                blocks.append(
+                    {
+                        "type": "code",
+                        "lang": str(sec.get("lang") or "python"),
+                        "text": str(sec["code"]).strip(),
+                    }
+                )
             for b in sec.get("bullets") or []:
                 blocks.append({"type": "bullet", "text": str(b).strip()})
             rows = sec.get("rows") or []
             if rows and isinstance(rows, list) and isinstance(rows[0], list):
-                blocks.append({"type": "table", "rows": [[str(c) for c in r] for r in rows]})
+                blocks.append(
+                    {"type": "table", "rows": [[str(c) for c in r] for r in rows]}
+                )
             if isinstance(sec.get("diagram"), dict):
                 d_spec = dict(sec["diagram"])
-                blocks.append({"type": "diagram", "spec": d_spec, "caption": str(d_spec.get("caption") or d_spec.get("title") or "System Diagram")})
+                blocks.append(
+                    {
+                        "type": "diagram",
+                        "spec": d_spec,
+                        "caption": str(
+                            d_spec.get("caption")
+                            or d_spec.get("title")
+                            or "System Diagram"
+                        ),
+                    }
+                )
             if isinstance(sec.get("chart"), dict):
                 c_spec = dict(sec["chart"])
-                blocks.append({"type": "chart", "spec": c_spec, "caption": str(c_spec.get("caption") or c_spec.get("title") or "Data Chart")})
+                blocks.append(
+                    {
+                        "type": "chart",
+                        "spec": c_spec,
+                        "caption": str(
+                            c_spec.get("caption") or c_spec.get("title") or "Data Chart"
+                        ),
+                    }
+                )
     elif content:
         lines = content.replace("\r\n", "\n").splitlines()
         i = 0
@@ -419,19 +555,45 @@ def parse_assignment_blocks(
             norm_flow = re.sub(r"\s*[▼↓]\s*", " -> ", norm_flow)
             flow_nodes = _parse_flow_nodes(norm_flow)
             if len(flow_nodes) >= 2:
-                blocks.append({"type": "diagram", "spec": {"kind": "block_diagram", "title": pending_caption or "Block Diagram", "nodes": flow_nodes}, "caption": pending_caption or "Block Diagram"})
+                blocks.append(
+                    {
+                        "type": "diagram",
+                        "spec": {
+                            "kind": "block_diagram",
+                            "title": pending_caption or "Block Diagram",
+                            "nodes": flow_nodes,
+                        },
+                        "caption": pending_caption or "Block Diagram",
+                    }
+                )
                 pending_caption = ""
             else:
                 # Extract box labels inside ASCII boxes (│ Label │ or | Label | or [Label])
                 cand_labels = [
                     lbl.strip()
-                    for pair in re.findall(r"[│|]\s*([A-Za-z0-9 ()/_-]{2,40}?)\s*[│|]|\[([A-Za-z0-9 ()/_-]{2,40}?)\]", joined_nl)
+                    for pair in re.findall(
+                        r"[│|]\s*([A-Za-z0-9 ()/_-]{2,40}?)\s*[│|]|\[([A-Za-z0-9 ()/_-]{2,40}?)\]",
+                        joined_nl,
+                    )
                     for lbl in pair
                     if lbl.strip() and not re.fullmatch(r"[-─═\s]+", lbl.strip())
                 ]
                 if len(cand_labels) >= 2:
-                    nodes = [{"id": f"n{k+1}", "label": lbl} for k, lbl in enumerate(cand_labels[:6])]
-                    blocks.append({"type": "diagram", "spec": {"kind": "block_diagram", "title": pending_caption or "Block Diagram", "nodes": nodes}, "caption": pending_caption or "Block Diagram"})
+                    nodes = [
+                        {"id": f"n{k + 1}", "label": lbl}
+                        for k, lbl in enumerate(cand_labels[:6])
+                    ]
+                    blocks.append(
+                        {
+                            "type": "diagram",
+                            "spec": {
+                                "kind": "block_diagram",
+                                "title": pending_caption or "Block Diagram",
+                                "nodes": nodes,
+                            },
+                            "caption": pending_caption or "Block Diagram",
+                        }
+                    )
                     pending_caption = ""
                 else:
                     unresolved_placeholders.append("[Unconverted ASCII diagram]")
@@ -451,13 +613,16 @@ def parse_assignment_blocks(
                     in_code = False
                     joined_code = "\n".join(code_buf)
                     if _BOX_ART_RE.search(joined_code) or (
-                        code_lang in {"text", "ascii", "diagram", "plaintext", "txt", ""}
+                        code_lang
+                        in {"text", "ascii", "diagram", "plaintext", "txt", ""}
                         and _ARROW_FLOW_RE.search(joined_code)
                     ):
                         ascii_buf.extend([ln.strip() for ln in code_buf if ln.strip()])
                         _flush_ascii()
                     else:
-                        blocks.append({"type": "code", "lang": code_lang, "text": joined_code})
+                        blocks.append(
+                            {"type": "code", "lang": code_lang, "text": joined_code}
+                        )
                     code_buf = []
                 i += 1
                 continue
@@ -479,7 +644,11 @@ def parse_assignment_blocks(
                 continue
             if ascii_buf:
                 # Consume descriptive parenthetical lines directly below ASCII boxes
-                if s.startswith("(") or re.match(r"^[A-Za-z]+\s+[A-Za-z]+", s) and len(s) < 60:
+                if (
+                    s.startswith("(")
+                    or re.match(r"^[A-Za-z]+\s+[A-Za-z]+", s)
+                    and len(s) < 60
+                ):
                     if not _QUESTION_LINE_RE.match(s):
                         ascii_buf.append(s)
                         i += 1
@@ -488,7 +657,9 @@ def parse_assignment_blocks(
 
             if s.startswith("|") and "|" in s[1:]:
                 if not re.fullmatch(r"[\|\s:-]+", s):
-                    table_buf.append([_clean_inline(c.strip()) for c in s.strip("|").split("|")])
+                    table_buf.append(
+                        [_clean_inline(c.strip()) for c in s.strip("|").split("|")]
+                    )
                 i += 1
                 continue
             _flush_table()
@@ -497,22 +668,38 @@ def parse_assignment_blocks(
             if re.fullmatch(r"[-*_─═]{3,}", s):
                 if pending_caption and diagram_specs:
                     d_spec = diagram_specs.pop(0)
-                    blocks.append({"type": "diagram", "spec": d_spec, "caption": str(d_spec.get("title") or pending_caption)})
+                    blocks.append(
+                        {
+                            "type": "diagram",
+                            "spec": d_spec,
+                            "caption": str(d_spec.get("title") or pending_caption),
+                        }
+                    )
                     pending_caption = ""
                 i += 1
                 continue
 
             # Check placeholder lines like [Block Diagram Description] or Answer: [Block Diagram - ...]
-            s_no_ans = re.sub(r"^(?:\*\*)?answer\s*:\s*(?:\*\*)?", "", s, flags=re.I).strip()
+            s_no_ans = re.sub(
+                r"^(?:\*\*)?answer\s*:\s*(?:\*\*)?", "", s, flags=re.I
+            ).strip()
             if _FORBIDDEN_PLACEHOLDER_RE.fullmatch(s_no_ans):
                 next_s = lines[i + 1].strip() if i + 1 < len(lines) else ""
-                sub_s = lines[i + 2].strip() if i + 2 < len(lines) and lines[i + 2].strip().startswith("(") else ""
+                sub_s = (
+                    lines[i + 2].strip()
+                    if i + 2 < len(lines) and lines[i + 2].strip().startswith("(")
+                    else ""
+                )
                 flow_nodes = _parse_flow_nodes(next_s, sub_s) if next_s else []
                 if len(flow_nodes) >= 2:
                     blocks.append(
                         {
                             "type": "diagram",
-                            "spec": {"kind": "block_diagram", "title": pending_caption or "Block Diagram", "nodes": flow_nodes},
+                            "spec": {
+                                "kind": "block_diagram",
+                                "title": pending_caption or "Block Diagram",
+                                "nodes": flow_nodes,
+                            },
                             "caption": f"Block Diagram: {' -> '.join(n['label'] for n in flow_nodes)}",
                         }
                     )
@@ -521,7 +708,13 @@ def parse_assignment_blocks(
                     continue
                 if diagram_specs:
                     d_spec = diagram_specs.pop(0)
-                    blocks.append({"type": "diagram", "spec": d_spec, "caption": str(d_spec.get("title") or "Diagram")})
+                    blocks.append(
+                        {
+                            "type": "diagram",
+                            "spec": d_spec,
+                            "caption": str(d_spec.get("title") or "Diagram"),
+                        }
+                    )
                     pending_caption = ""
                     i += 1
                     continue
@@ -530,15 +723,28 @@ def parse_assignment_blocks(
                 continue
 
             # Arrow flow lines (e.g. Sensor (Motion) -> Controller -> Motor -> Door movement)
-            if _ARROW_FLOW_RE.search(s) and len(_ARROW_FLOW_RE.split(s)) >= 3 and not _QUESTION_LINE_RE.match(s):
-                sub_s = lines[i + 1].strip() if i + 1 < len(lines) and lines[i + 1].strip().startswith("(") else ""
+            if (
+                _ARROW_FLOW_RE.search(s)
+                and len(_ARROW_FLOW_RE.split(s)) >= 3
+                and not _QUESTION_LINE_RE.match(s)
+            ):
+                sub_s = (
+                    lines[i + 1].strip()
+                    if i + 1 < len(lines) and lines[i + 1].strip().startswith("(")
+                    else ""
+                )
                 flow_nodes = _parse_flow_nodes(s, sub_s)
                 if len(flow_nodes) >= 2:
                     blocks.append(
                         {
                             "type": "diagram",
-                            "spec": {"kind": "block_diagram", "title": pending_caption or "System Block Diagram", "nodes": flow_nodes},
-                            "caption": pending_caption or f"{' -> '.join(n['label'] for n in flow_nodes)}",
+                            "spec": {
+                                "kind": "block_diagram",
+                                "title": pending_caption or "System Block Diagram",
+                                "nodes": flow_nodes,
+                            },
+                            "caption": pending_caption
+                            or f"{' -> '.join(n['label'] for n in flow_nodes)}",
                         }
                     )
                     pending_caption = ""
@@ -548,18 +754,35 @@ def parse_assignment_blocks(
             if _QUESTION_LINE_RE.match(s) or re.match(r"^#{1,3}\s+question\b", s, re.I):
                 if pending_caption and diagram_specs:
                     d_spec = diagram_specs.pop(0)
-                    blocks.append({"type": "diagram", "spec": d_spec, "caption": str(d_spec.get("title") or pending_caption)})
+                    blocks.append(
+                        {
+                            "type": "diagram",
+                            "spec": d_spec,
+                            "caption": str(d_spec.get("title") or pending_caption),
+                        }
+                    )
                     pending_caption = ""
                 q_clean = _clean_inline(re.sub(r"^#{1,3}\s+", "", s))
                 blocks.append({"type": "question", "level": 2, "text": q_clean})
                 if re.search(r"\b(block\s+diagram|diagram|flowchart)\b", q_clean, re.I):
-                    pending_caption = re.sub(r"^(?:[ivx]+\.|[0-9]+\.|question\s+[ivx0-9]+[:.]?|q\d+[:.]?)\s*", "", q_clean, flags=re.I)[:70]
+                    pending_caption = re.sub(
+                        r"^(?:[ivx]+\.|[0-9]+\.|question\s+[ivx0-9]+[:.]?|q\d+[:.]?)\s*",
+                        "",
+                        q_clean,
+                        flags=re.I,
+                    )[:70]
             elif s.startswith("### "):
-                blocks.append({"type": "heading", "level": 3, "text": _clean_inline(s[4:])})
+                blocks.append(
+                    {"type": "heading", "level": 3, "text": _clean_inline(s[4:])}
+                )
             elif s.startswith("## "):
-                blocks.append({"type": "heading", "level": 2, "text": _clean_inline(s[3:])})
+                blocks.append(
+                    {"type": "heading", "level": 2, "text": _clean_inline(s[3:])}
+                )
             elif s.startswith("# "):
-                blocks.append({"type": "heading", "level": 1, "text": _clean_inline(s[2:])})
+                blocks.append(
+                    {"type": "heading", "level": 1, "text": _clean_inline(s[2:])}
+                )
             elif s.startswith(("- ", "* ", "• ")):
                 blocks.append({"type": "bullet", "text": s[2:].strip()})
             else:
@@ -571,23 +794,44 @@ def parse_assignment_blocks(
         _flush_table()
         _flush_ascii()
         if in_code and code_buf:
-            blocks.append({"type": "code", "lang": code_lang, "text": "\n".join(code_buf)})
+            blocks.append(
+                {"type": "code", "lang": code_lang, "text": "\n".join(code_buf)}
+            )
 
     # Append any remaining explicit diagram/chart specs that were not placed inline
     for d_spec in diagram_specs:
-        blocks.append({"type": "diagram", "spec": d_spec, "caption": str(d_spec.get("title") or "Diagram")})
+        blocks.append(
+            {
+                "type": "diagram",
+                "spec": d_spec,
+                "caption": str(d_spec.get("title") or "Diagram"),
+            }
+        )
     for c_spec in chart_specs:
-        blocks.append({"type": "chart", "spec": c_spec, "caption": str(c_spec.get("title") or "Chart")})
+        blocks.append(
+            {
+                "type": "chart",
+                "spec": c_spec,
+                "caption": str(c_spec.get("title") or "Chart"),
+            }
+        )
 
     # Avoid duplicating the main title as the first heading if identical
-    if title and blocks and blocks[0].get("type") == "heading" and blocks[0]["text"].lower() == title.lower():
+    if (
+        title
+        and blocks
+        and blocks[0].get("type") == "heading"
+        and blocks[0]["text"].lower() == title.lower()
+    ):
         blocks.pop(0)
 
     return {
         "title": title,
         "blocks": blocks,
         "unresolved_placeholders": unresolved_placeholders,
-        "needs_diagram": bool(_DIAGRAM_REQUEST_RE.search(f"{source_instructions}\n{content}")),
+        "needs_diagram": bool(
+            _DIAGRAM_REQUEST_RE.search(f"{source_instructions}\n{content}")
+        ),
     }
 
 
@@ -630,7 +874,11 @@ def extract_source_questions(source_text: str) -> list[dict[str, str]]:
             continue
         # Join continuation line when wrapped across PDF lines
         full_q = ln
-        if idx + 1 < len(lines) and not _QUESTION_LINE_RE.match(lines[idx + 1]) and not ln.endswith((".", "?", ":")):
+        if (
+            idx + 1 < len(lines)
+            and not _QUESTION_LINE_RE.match(lines[idx + 1])
+            and not ln.endswith((".", "?", ":"))
+        ):
             full_q = f"{ln} {lines[idx + 1]}"
         seen_ids.add(q_norm)
         questions.append({"token": q_tok, "norm": q_norm, "text": full_q})
@@ -671,7 +919,9 @@ def inspect_generated_file(dest: Path, ext: str) -> dict[str, Any]:
             for shp in doc.inline_shapes:
                 try:
                     if int(shp.width) <= 0 or int(shp.height) <= 0:
-                        info["issues"].append("Embedded DOCX diagram has zero dimensions.")
+                        info["issues"].append(
+                            "Embedded DOCX diagram has zero dimensions."
+                        )
                 except Exception:
                     pass
             info["text"] = "\n".join([*para_texts, *tbl_texts])
@@ -702,7 +952,9 @@ def inspect_generated_file(dest: Path, ext: str) -> dict[str, Any]:
                     extrema = im.convert("L").getextrema()
                     if not ptxt and extrema[0] == extrema[1]:
                         info["rendered_pages_ok"] = False
-                        info["issues"].append(f"Rendered PDF page {p_idx} is completely blank.")
+                        info["issues"].append(
+                            f"Rendered PDF page {p_idx} is completely blank."
+                        )
                 info["images"] = img_count
                 info["tables"] = tbl_count
                 info["text"] = "\n".join(texts)
@@ -776,24 +1028,40 @@ def audit_assignment_document(
 
     # 1. Check unresolved parser placeholders or leaked placeholders in saved file
     if parsed_spec and parsed_spec.get("unresolved_placeholders"):
-        issues.append(f"Unresolved diagram/chart placeholders found: {', '.join(parsed_spec['unresolved_placeholders'][:4])}")
+        issues.append(
+            f"Unresolved diagram/chart placeholders found: {', '.join(parsed_spec['unresolved_placeholders'][:4])}"
+        )
     for m in _FORBIDDEN_PLACEHOLDER_RE.findall(text):
         issues.append(f"Forbidden placeholder left in saved document: {m}")
     if _BOX_ART_RE.search(text):
-        issues.append("Raw ASCII box-drawing characters found instead of a rendered diagram.")
+        issues.append(
+            "Raw ASCII box-drawing characters found instead of a rendered diagram."
+        )
     if re.search(r"\*\*[^*\n]{2,60}\*\*", text):
-        issues.append("Raw Markdown '**bold**' markers leaked into formatted document text.")
+        issues.append(
+            "Raw Markdown '**bold**' markers leaked into formatted document text."
+        )
 
     # 2. Check diagram/chart requirements from prompt or source instructions
     combined_req = f"{source_instructions}\n{prompt}".strip()
     if ext in {".docx", ".pdf", ".pptx"} and _DIAGRAM_REQUEST_RE.search(combined_req):
         if int(inspected.get("images") or 0) < 1:
-            issues.append("Assignment requested a diagram/chart/flowchart, but 0 rendered images were embedded in the file.")
+            issues.append(
+                "Assignment requested a diagram/chart/flowchart, but 0 rendered images were embedded in the file."
+            )
 
     # 3. Check question coverage against source instructions
     _roman_to_arabic = {
-        "i.": "1", "ii.": "2", "iii.": "3", "iv.": "4", "v.": "5",
-        "vi.": "6", "vii.": "7", "viii.": "8", "ix.": "9", "x.": "10",
+        "i.": "1",
+        "ii.": "2",
+        "iii.": "3",
+        "iv.": "4",
+        "v.": "5",
+        "vi.": "6",
+        "vii.": "7",
+        "viii.": "8",
+        "ix.": "9",
+        "x.": "10",
     }
     src_questions = extract_source_questions(source_instructions)
     answered_tokens: list[str] = []
@@ -803,29 +1071,63 @@ def audit_assignment_document(
         tok_low = tok.lower()
         # Verify question marker (Roman or equivalent Question N / QN) OR distinctive question keywords appear in the output
         q_words = [
-            w for w in re.findall(r"[a-z]{4,}", q["text"].lower())
-            if w not in {"about", "using", "which", "explain", "answer", "simple", "example", "between", "following", "words", "your", "with", "what", "when", "give"}
+            w
+            for w in re.findall(r"[a-z]{4,}", q["text"].lower())
+            if w
+            not in {
+                "about",
+                "using",
+                "which",
+                "explain",
+                "answer",
+                "simple",
+                "example",
+                "between",
+                "following",
+                "words",
+                "your",
+                "with",
+                "what",
+                "when",
+                "give",
+            }
         ]
         alt_num = _roman_to_arabic.get(tok_low)
         has_tok = bool(
             tok_low
             and (
                 re.search(rf"(?:^|\bquestion\s+|\bq|\s){re.escape(tok_low)}", low)
-                or (alt_num and re.search(rf"(?:^|\n|#+\s*)(?:question\s+|q)?{re.escape(alt_num)}[.):]\s", low))
+                or (
+                    alt_num
+                    and re.search(
+                        rf"(?:^|\n|#+\s*)(?:question\s+|q)?{re.escape(alt_num)}[.):]\s",
+                        low,
+                    )
+                )
             )
         )
-        has_topic = sum(1 for w in q_words if w in low) >= min(2, len(q_words)) if q_words else True
+        has_topic = (
+            sum(1 for w in q_words if w in low) >= min(2, len(q_words))
+            if q_words
+            else True
+        )
         if has_tok or has_topic:
             answered_tokens.append(tok)
         else:
             missing_tokens.append(tok)
     if missing_tokens:
-        issues.append(f"Missing answers for source question(s): {', '.join(missing_tokens)}")
+        issues.append(
+            f"Missing answers for source question(s): {', '.join(missing_tokens)}"
+        )
 
     # 4. Check unfinished trailing line
-    last_line = next((ln.strip() for ln in reversed(text.splitlines()) if ln.strip()), "")
+    last_line = next(
+        (ln.strip() for ln in reversed(text.splitlines()) if ln.strip()), ""
+    )
     if last_line.endswith(":") and len(last_line) < 80:
-        issues.append(f"Incomplete trailing heading/prompt without answer: '{last_line}'")
+        issues.append(
+            f"Incomplete trailing heading/prompt without answer: '{last_line}'"
+        )
 
     return {
         "passed": len(issues) == 0,

@@ -266,17 +266,23 @@ def _startup_entries() -> list[dict[str, Any]]:
 
 _KNOWN_EXES: dict[str, list[Path]] = {
     "code": [
-        Path(os.environ.get("LOCALAPPDATA", "")) / r"Programs\Microsoft VS Code\Code.exe",
+        Path(os.environ.get("LOCALAPPDATA", ""))
+        / r"Programs\Microsoft VS Code\Code.exe",
         Path(os.environ.get("ProgramFiles", "")) / r"Microsoft VS Code\Code.exe",
     ],
     "chrome": [
-        Path(os.environ.get("ProgramFiles", "")) / r"Google\Chrome\Application\chrome.exe",
-        Path(os.environ.get("ProgramFiles(x86)", "")) / r"Google\Chrome\Application\chrome.exe",
-        Path(os.environ.get("LOCALAPPDATA", "")) / r"Google\Chrome\Application\chrome.exe",
+        Path(os.environ.get("ProgramFiles", ""))
+        / r"Google\Chrome\Application\chrome.exe",
+        Path(os.environ.get("ProgramFiles(x86)", ""))
+        / r"Google\Chrome\Application\chrome.exe",
+        Path(os.environ.get("LOCALAPPDATA", ""))
+        / r"Google\Chrome\Application\chrome.exe",
     ],
     "msedge": [
-        Path(os.environ.get("ProgramFiles(x86)", "")) / r"Microsoft\Edge\Application\msedge.exe",
-        Path(os.environ.get("ProgramFiles", "")) / r"Microsoft\Edge\Application\msedge.exe",
+        Path(os.environ.get("ProgramFiles(x86)", ""))
+        / r"Microsoft\Edge\Application\msedge.exe",
+        Path(os.environ.get("ProgramFiles", ""))
+        / r"Microsoft\Edge\Application\msedge.exe",
     ],
     "notepad": [Path(r"C:\Windows\System32\notepad.exe")],
     "calc": [Path(r"C:\Windows\System32\calc.exe")],
@@ -287,7 +293,15 @@ _KNOWN_EXES: dict[str, list[Path]] = {
 _WINDOW_HINTS: dict[str, tuple[str, ...]] = {
     "calc": ("calculator", "calculatorapp"),
     "ms-settings:": ("settings", "systemsettings"),
-    "explorer": ("explorer", "file explorer", "home", "downloads", "documents", "desktop", "cabinetwclass"),
+    "explorer": (
+        "explorer",
+        "file explorer",
+        "home",
+        "downloads",
+        "documents",
+        "desktop",
+        "cabinetwclass",
+    ),
     "taskmgr": ("task manager", "taskmgr"),
     "code": ("visual studio code", "code"),
     "chrome": ("chrome", "google chrome"),
@@ -348,7 +362,9 @@ def _start_apps() -> dict[str, str]:
             rows = data if isinstance(data, list) else [data]
             for row in rows:
                 if isinstance(row, dict) and row.get("Name") and row.get("AppID"):
-                    out.setdefault(str(row["Name"]).strip().lower(), str(row["AppID"]).strip())
+                    out.setdefault(
+                        str(row["Name"]).strip().lower(), str(row["AppID"]).strip()
+                    )
     except Exception:
         pass
     _START_APPS_CACHE = out
@@ -405,6 +421,7 @@ def _find_matching_window(
 ) -> int | None:
     """Find a visible top-level window matching the launched application."""
     import ctypes
+
     from ultron.server import desktop_bridge, vision_control
 
     hints = list(_WINDOW_HINTS.get(alias, ()))
@@ -427,9 +444,15 @@ def _find_matching_window(
                 folder_tok = Path(path_hint).name.lower()
                 if folder_tok not in title_l and hwnd in before_hwnds:
                     continue
-                score = (3 if folder_tok in title_l else 0) + (2 if hwnd not in before_hwnds else 0) + (1 if winfo.get("active") else 0)
+                score = (
+                    (3 if folder_tok in title_l else 0)
+                    + (2 if hwnd not in before_hwnds else 0)
+                    + (1 if winfo.get("active") else 0)
+                )
             else:
-                score = (3 if hwnd not in before_hwnds else 0) + (1 if winfo.get("active") else 0)
+                score = (3 if hwnd not in before_hwnds else 0) + (
+                    1 if winfo.get("active") else 0
+                )
             candidates.append((score, winfo))
     candidates.sort(key=lambda item: -item[0])
     for _score, winfo in candidates:
@@ -461,7 +484,9 @@ def _wait_and_verify_app(
     seen = before_hwnds if before_hwnds is not None else set()
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        hwnd = _find_matching_window(target, alias, before_hwnds=seen, path_hint=path_hint)
+        hwnd = _find_matching_window(
+            target, alias, before_hwnds=seen, path_hint=path_hint
+        )
         if hwnd:
             ver = desktop_bridge.verify_window(hwnd)
             if ver["visible"] and ver["same_console_session"]:
@@ -481,13 +506,24 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
         # Preserve local URL security prompt logic without needing bridge round-trip first.
         if name == "open_website":
             raw_check = str(args.get("url_or_search", "")).strip()[:300]
-            looks_url = "." in raw_check.split()[0] and " " not in raw_check if raw_check else False
+            looks_url = (
+                "." in raw_check.split()[0] and " " not in raw_check
+                if raw_check
+                else False
+            )
             if raw_check and looks_url:
-                url_c = raw_check if raw_check.startswith(("http://", "https://")) else f"https://{raw_check}"
+                url_c = (
+                    raw_check
+                    if raw_check.startswith(("http://", "https://"))
+                    else f"https://{raw_check}"
+                )
                 host_c = (urlparse(url_c).hostname or "").lower()
                 if urlparse(url_c).scheme in ("http", "https") and host_c:
                     base_c = host_c.removeprefix("www.")
-                    if base_c.split(".")[0] not in said.lower() and base_c not in said.lower():
+                    if (
+                        base_c.split(".")[0] not in said.lower()
+                        and base_c not in said.lower()
+                    ):
                         return {
                             "confirm": f"I'd like to open {host_c}. Say yes to open it, or cancel.",
                             "action": "open_url",
@@ -499,6 +535,7 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
 
     if name == "open_app":
         import subprocess
+
         from ultron.server import vision_control
 
         target = str(args.get("name", "")).strip()
@@ -567,7 +604,9 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
         # 4. Registered UWP / Store applications (shell:AppsFolder\<AppID>)
         if not launched:
             apps = _start_apps()
-            app_id = apps.get(key) or next((aid for n, aid in apps.items() if key in n), None)
+            app_id = apps.get(key) or next(
+                (aid for n, aid in apps.items() if key in n), None
+            )
             if app_id:
                 subprocess.Popen(
                     ["explorer.exe", f"shell:AppsFolder\\{app_id}"],
@@ -576,7 +615,9 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
                 launched = True
 
         if not launched:
-            return f"I couldn't find an installed application named '{target}' on this PC."
+            return (
+                f"I couldn't find an installed application named '{target}' on this PC."
+            )
 
         ok, ver = _wait_and_verify_app(
             label,
@@ -619,13 +660,27 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
                 import subprocess
 
                 subprocess.Popen([str(chrome_exe), search_url])  # nosemgrep
-                ok, _ver = _wait_and_verify_app("chrome", "chrome", before_hwnds=before_hwnds, timeout=3.0)
-                return f"Opened Google search for {raw} in Chrome." if ok else f"Sent search for {raw} to Chrome, but couldn't verify its window."
+                ok, _ver = _wait_and_verify_app(
+                    "chrome", "chrome", before_hwnds=before_hwnds, timeout=3.0
+                )
+                return (
+                    f"Opened Google search for {raw} in Chrome."
+                    if ok
+                    else f"Sent search for {raw} to Chrome, but couldn't verify its window."
+                )
             webbrowser.open(search_url)
-            ok, _ver = _wait_and_verify_app("browser", "chrome", before_hwnds=before_hwnds, timeout=3.0)
+            ok, _ver = _wait_and_verify_app(
+                "browser", "chrome", before_hwnds=before_hwnds, timeout=3.0
+            )
             if not ok:
-                ok, _ver = _wait_and_verify_app("edge", "msedge", before_hwnds=before_hwnds, timeout=2.0)
-            return f"Opened Google search for {raw}." if ok else f"Launched search for {raw}, but could not verify a visible browser window."
+                ok, _ver = _wait_and_verify_app(
+                    "edge", "msedge", before_hwnds=before_hwnds, timeout=2.0
+                )
+            return (
+                f"Opened Google search for {raw}."
+                if ok
+                else f"Launched search for {raw}, but could not verify a visible browser window."
+            )
         url = raw if raw.startswith(("http://", "https://")) else f"https://{raw}"
         host = (urlparse(url).hostname or "").lower()
         if urlparse(url).scheme not in ("http", "https") or not host:
@@ -719,7 +774,9 @@ def execute(action: str, args: dict[str, Any]) -> str:
     """Run a user-approved action prepared by run()."""
     from ultron.server import desktop_bridge
 
-    handled, remote = desktop_bridge.maybe_forward("pc_control", action, args, op="execute")
+    handled, remote = desktop_bridge.maybe_forward(
+        "pc_control", action, args, op="execute"
+    )
     if handled:
         return str(remote)
 

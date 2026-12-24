@@ -334,13 +334,22 @@ def _prefer_ultron_isolated(said: str) -> bool:
 
 
 def run(name: str, args: dict[str, Any], said: str) -> Any:
-    if name in {"browser_open", "browser_search", "browser_read"} and not _prefer_ultron_isolated(said):
+    if name in {
+        "browser_open",
+        "browser_search",
+        "browser_read",
+    } and not _prefer_ultron_isolated(said):
         from ultron.server import desktop_bridge, native_browser
 
-        if desktop_bridge.session_environment()["is_interactive_default"] or desktop_bridge.active_bridge_info() is not None:
+        if (
+            desktop_bridge.session_environment()["is_interactive_default"]
+            or desktop_bridge.active_bridge_info() is not None
+        ):
             if name == "browser_open":
                 raw = str(args.get("url", "")).strip()[:500]
-                url = raw if raw.startswith(("http://", "https://")) else f"https://{raw}"
+                url = (
+                    raw if raw.startswith(("http://", "https://")) else f"https://{raw}"
+                )
                 host = urlparse(url).hostname or ""
                 if urlparse(url).scheme not in ("http", "https") or not host:
                     return "That isn't a web address I can open."
@@ -352,7 +361,9 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
                     }
                 return native_browser.run("native_open_site", {"url": url}, said)
             if name == "browser_search":
-                return native_browser.run("native_browser_search", {"query": args.get("query", "")}, said)
+                return native_browser.run(
+                    "native_browser_search", {"query": args.get("query", "")}, said
+                )
             if name == "browser_read":
                 return native_browser.run("native_browser_read", {}, said)
 

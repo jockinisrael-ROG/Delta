@@ -46,7 +46,9 @@ def test_hud_origin_falls_back_to_localhost_if_ipv4_fails() -> None:
     def fake_get(url: str, timeout: float = 1.5):
         if "127.0.0.1" in url:
             raise httpx.ConnectError("refused")
-        return SimpleNamespace(text="<title>DELTA — Autonomous Desktop AI Assistant</title>")
+        return SimpleNamespace(
+            text="<title>DELTA — Autonomous Desktop AI Assistant</title>"
+        )
 
     with patch.object(ud.httpx, "get", side_effect=fake_get):
         assert ud._hud_origin(5173) == "http://localhost:5173"
@@ -55,17 +57,27 @@ def test_hud_origin_falls_back_to_localhost_if_ipv4_fails() -> None:
 def test_matches_hud_window_ignores_chrome_tabs_and_tool_windows() -> None:
     # Standalone Edge app windows match
     assert ud._matches_hud_window(
-        "msedge.exe", "Chrome_WidgetWin_1", "DELTA — Autonomous Desktop AI Assistant", 0x100
+        "msedge.exe",
+        "Chrome_WidgetWin_1",
+        "DELTA — Autonomous Desktop AI Assistant",
+        0x100,
     )
     assert ud._matches_hud_window("msedge.exe", "Chrome_WidgetWin_1", "DELTA", 0x100)
     # Normal Chrome tab ("delta - Google Chrome") must NEVER be hijacked
-    assert not ud._matches_hud_window("chrome.exe", "Chrome_WidgetWin_1", "delta - Google Chrome", 0x100)
+    assert not ud._matches_hud_window(
+        "chrome.exe", "Chrome_WidgetWin_1", "delta - Google Chrome", 0x100
+    )
     # Floating orb / tool windows must be ignored
     assert not ud._matches_hud_window(
-        "msedge.exe", "Chrome_WidgetWin_1", "DELTA — Autonomous Desktop AI Assistant", 0x00000080
+        "msedge.exe",
+        "Chrome_WidgetWin_1",
+        "DELTA — Autonomous Desktop AI Assistant",
+        0x00000080,
     )
     # Unrelated Edge tabs must be ignored
-    assert not ud._matches_hud_window("msedge.exe", "Chrome_WidgetWin_1", "Delta Air Lines - Edge", 0x100)
+    assert not ud._matches_hud_window(
+        "msedge.exe", "Chrome_WidgetWin_1", "Delta Air Lines - Edge", 0x100
+    )
 
 
 def test_open_hud_activates_existing_window_without_spawning_duplicate() -> None:
@@ -84,9 +96,15 @@ def test_open_hud_spawns_edge_once_when_closed_and_activates_new_hwnd() -> None:
     seq = iter([0, 0, 54321])
     with (
         patch.object(ud, "_find_hud_window", side_effect=lambda: next(seq, 54321)),
-        patch.object(ud, "_resolve_hud_url", return_value="http://127.0.0.1:5173/ultron"),
+        patch.object(
+            ud, "_resolve_hud_url", return_value="http://127.0.0.1:5173/ultron"
+        ),
         patch.object(ud, "_activate_window", return_value=(True, True)) as mock_act,
-        patch.object(ud, "EDGE", ud.Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")),
+        patch.object(
+            ud,
+            "EDGE",
+            ud.Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+        ),
         patch.object(ud.subprocess, "Popen") as mock_popen,
     ):
         ud.open_hud(block=True)

@@ -126,16 +126,18 @@ def build_wake_patterns(
     exact = re.compile(r"\b" + w_esc + r"\b", re.I)
     variants = _WAKE_ANY if w.lower() == "ultron" else exact
     border = re.compile(r"(?!x)x")
-    prefix = re.compile(
-        r"^\W*(hey|hi|he|okay|ok|hello)?\W*" + w_esc + r"\b\W*", re.I
-    )
+    prefix = re.compile(r"^\W*(hey|hi|he|okay|ok|hello)?\W*" + w_esc + r"\b\W*", re.I)
     return prefix, exact, variants, border
 
 
 def strip_wake_prefix(text: str, wake_word: str = "Delta") -> str:
     prefix, _, _, _ = build_wake_patterns(wake_word)
     cleaned = prefix.sub("", text or "").strip()
-    return _WAKE_PREFIX.sub("", cleaned).strip() if cleaned == (text or "").strip() else cleaned
+    return (
+        _WAKE_PREFIX.sub("", cleaned).strip()
+        if cleaned == (text or "").strip()
+        else cleaned
+    )
 
 
 def score_wake_match(
@@ -179,6 +181,8 @@ def score_wake_match(
         acoustic *= speech_prob
     confidence = round(min(1.0, max(0.0, match_factor * (0.35 + 0.65 * acoustic))), 3)
     return confidence >= float(threshold), confidence, clean
+
+
 _STT_HINTS = (
     "Delta, Hello Delta, first account, second account, third account, last account, "
     "next account, previous account, open my accounts, select the third one, "
@@ -426,7 +430,12 @@ def report_state(
             payload["listener"] = dict(_LAST_LISTENER_SNAPSHOT)
         # Preserve an attached transcript update if a plain state-only ping follows quickly.
         prev = _PRESENCE_PENDING
-        if transcript is None and prev and "transcript" in prev and prev.get("state") == state:
+        if (
+            transcript is None
+            and prev
+            and "transcript" in prev
+            and prev.get("state") == state
+        ):
             payload["transcript"] = prev["transcript"]
         _PRESENCE_PENDING = payload
         if _PRESENCE_SENDING:
@@ -487,8 +496,12 @@ class Mouth:
             from ultron import ultron_voice
 
             ultron_voice.warm()  # so the first reply isn't held up by imports/COM
-            threading.Thread(target=self._synth, daemon=True, name="ultron-voice").start()
-            threading.Thread(target=self._loop, daemon=True, name="ultron-mouth").start()
+            threading.Thread(
+                target=self._synth, daemon=True, name="ultron-voice"
+            ).start()
+            threading.Thread(
+                target=self._loop, daemon=True, name="ultron-mouth"
+            ).start()
 
     def close(self) -> None:
         self._closed.set()
@@ -574,7 +587,10 @@ class Mouth:
     def _synth(self) -> None:
         from ultron import ultron_voice
 
-        if not self.s["private_voice"] and ultron_voice._voice_mode(self.s.get("voice") or None) == "local":
+        if (
+            not self.s["private_voice"]
+            and ultron_voice._voice_mode(self.s.get("voice") or None) == "local"
+        ):
             try:
                 ultron_voice.synth_local("Ultron.")
             except Exception:
@@ -622,7 +638,11 @@ class Mouth:
         if not len(arr):
             return
         with AUDIO_LOCK, self._stream_lock:
-            if self._out_stream is None or self._out_sr != sr or not self._stream_is_active():
+            if (
+                self._out_stream is None
+                or self._out_sr != sr
+                or not self._stream_is_active()
+            ):
                 self._close_stream()
                 self._out_stream = sd.OutputStream(
                     samplerate=sr, channels=1, dtype="float32"
@@ -657,7 +677,12 @@ class Mouth:
         try:
             with AUDIO_LOCK:
                 if self._out_stream is None:
-                    sr = 22050 if os.environ.get("ULTRON_VOICE_BACKEND", "fast").lower() in {"fast", "local", "sapi"} else 24000
+                    sr = (
+                        22050
+                        if os.environ.get("ULTRON_VOICE_BACKEND", "fast").lower()
+                        in {"fast", "local", "sapi"}
+                        else 24000
+                    )
                     self._out_stream = sd.OutputStream(
                         samplerate=sr, channels=1, dtype="float32"
                     )
@@ -697,8 +722,12 @@ def _persona(text: str, *, allow_creator: bool = True) -> str:
 
     text = ultron_brain._post_clean(text)
     text = OmniRouteEngine._persona(text)
-    creator = (os.environ.get("DELTA_CREATOR") or os.environ.get("ULTRON_CREATOR") or "").strip()
-    if creator and allow_creator:  # swapped in on this PC only for verified creator / text mode
+    creator = (
+        os.environ.get("DELTA_CREATOR") or os.environ.get("ULTRON_CREATOR") or ""
+    ).strip()
+    if (
+        creator and allow_creator
+    ):  # swapped in on this PC only for verified creator / text mode
         text = re.sub(
             r"\bcreated by (my|your) creator\b",
             f"created by {creator}",
@@ -744,7 +773,10 @@ class Brain:
             self.app.brain_busy = True
             self.app.set_machine_state("COMMAND_PROCESSING", state="thinking")
         self.history.append({"role": "user", "content": text})
-        allow_creator = not speaker or speaker.get("status") not in {"UNKNOWN_SPEAKER", "UNCERTAIN"}
+        allow_creator = not speaker or speaker.get("status") not in {
+            "UNKNOWN_SPEAKER",
+            "UNCERTAIN",
+        }
         # Use the exact same conversation_id ("voice") and unified brain prompt pipeline as the Open Screen text UI.
         messages = list(self.history[-6:])
         gen = self.mouth.gen
@@ -788,7 +820,10 @@ class Brain:
                         try:
                             ev = json.loads(raw_ev)
                             if self.app is not None:
-                                if ev.get("type") == "tool" and ev.get("phase") == "start":
+                                if (
+                                    ev.get("type") == "tool"
+                                    and ev.get("phase") == "start"
+                                ):
                                     self.app.set_state("executing")
                                 elif ev.get("type") == "error":
                                     self.app.set_state("error")
@@ -802,11 +837,18 @@ class Brain:
                     full += delta
                     pending += delta
                     now_tr = time.monotonic()
-                    if self.app is not None and (now_tr - last_tr_emit >= 0.14 or any(c in delta for c in ".!?…।")):
+                    if self.app is not None and (
+                        now_tr - last_tr_emit >= 0.14
+                        or any(c in delta for c in ".!?…।")
+                    ):
                         last_tr_emit = now_tr
-                        clean_reply = _persona(full, allow_creator=allow_creator).strip()
+                        clean_reply = _persona(
+                            full, allow_creator=allow_creator
+                        ).strip()
                         self.app.set_machine_state("RESPONSE", state="speaking")
-                        self.app.set_transcript("speaking", "ultron", clean_reply, user_text=text)
+                        self.app.set_transcript(
+                            "speaking", "ultron", clean_reply, user_text=text
+                        )
                         report_state(
                             "speaking",
                             {
@@ -817,7 +859,9 @@ class Brain:
                             },
                         )
                     while m := re.match(r"^([\s\S]*?[.!?…।])(\s+)", pending):
-                        self.mouth.say(_persona(m.group(1), allow_creator=allow_creator))
+                        self.mouth.say(
+                            _persona(m.group(1), allow_creator=allow_creator)
+                        )
                         pending = pending[m.end() :]
         except Exception as exc:
             log.warning("Brain request failed: %s", exc)
@@ -902,7 +946,9 @@ class Ears:
 
         self.app = app
         self.restart = threading.Event()
-        self._vid_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ultron-vid")
+        self._vid_pool = ThreadPoolExecutor(
+            max_workers=1, thread_name_prefix="ultron-vid"
+        )
         self._last_wake_mono = 0.0
 
     def _models(self):
@@ -1077,7 +1123,9 @@ class Ears:
                         configured_wake_word(self.app.s),
                     )
                     self.app.update_listener(
-                        active=bool(self.app.s["listening"] and not self.app.hud_listening),
+                        active=bool(
+                            self.app.s["listening"] and not self.app.hud_listening
+                        ),
                         stream_open=True,
                         machine_state="IDLE_LISTENING"
                         if (self.app.s["listening"] and not self.app.hud_listening)
@@ -1093,7 +1141,11 @@ class Ears:
                     stop_reader = threading.Event()
 
                     def _drain() -> None:
-                        while not stop_reader.is_set() and not self.restart.is_set() and not self.app.done:
+                        while (
+                            not stop_reader.is_set()
+                            and not self.restart.is_set()
+                            and not self.app.done
+                        ):
                             try:
                                 data, _ = raw_stream.read(CHUNK)
                                 chunk_arr = np.array(data[:, 0], copy=True)
@@ -1117,7 +1169,9 @@ class Ears:
                                 raise RuntimeError("Microphone stream ended")
                             return item[:, None], False
 
-                    reader = threading.Thread(target=_drain, daemon=True, name="ultron-mic-reader")
+                    reader = threading.Thread(
+                        target=_drain, daemon=True, name="ultron-mic-reader"
+                    )
                     reader.start()
                     try:
                         self._loop(_BufferedStream(), wake, stt, dev_name=dev_name)
@@ -1195,7 +1249,10 @@ class Ears:
                 continue
             if was_paused:
                 was_paused = False
-                log.info("Listening resumed: machine_state=IDLE_LISTENING device=%r", dev_name)
+                log.info(
+                    "Listening resumed: machine_state=IDLE_LISTENING device=%r",
+                    dev_name,
+                )
                 self.app.update_listener(
                     active=True,
                     stream_open=True,
@@ -1281,7 +1338,9 @@ class Ears:
                     self.app.set_machine_state("WAKE_WORD_DETECTED", state="hearing")
                     remainder = strip_wake_prefix(heard_wake, wake_word)
                     has_inline = bool(
-                        remainder and not _HALLUCINATION.match(remainder) and len(remainder) >= 2
+                        remainder
+                        and not _HALLUCINATION.match(remainder)
+                        and len(remainder) >= 2
                     )
                     if has_inline:
                         log.info("Command recording started: mode=inline_wake")
@@ -1324,7 +1383,9 @@ class Ears:
                 elif self.app.brain_busy:
                     # Keep thinking/executing until Brain finishes or starts speaking.
                     if self.app.state not in {"thinking", "executing", "error"}:
-                        self.app.set_machine_state("COMMAND_PROCESSING", state="thinking")
+                        self.app.set_machine_state(
+                            "COMMAND_PROCESSING", state="thinking"
+                        )
                 elif follow:
                     self.app.set_machine_state("COMMAND_LISTENING", state="follow")
                 else:
@@ -1335,7 +1396,9 @@ class Ears:
                     self.app.update_listener(
                         active=True,
                         stream_open=True,
-                        machine_state="IDLE_LISTENING" if not follow else "COMMAND_LISTENING",
+                        machine_state="IDLE_LISTENING"
+                        if not follow
+                        else "COMMAND_LISTENING",
                         device=dev_name,
                         wake_word=configured_wake_word(s),
                     )
@@ -1353,12 +1416,16 @@ class Ears:
         s = self.app.s
         active_wake = configured_wake_word(s)
         try:
-            silence_s = float(os.environ.get("ULTRON_SILENCE_S") or s.get("pause_s", 0.95))
+            silence_s = float(
+                os.environ.get("ULTRON_SILENCE_S") or s.get("pause_s", 0.95)
+            )
             silence_s = max(0.45, min(4.0, silence_s))
         except (TypeError, ValueError):
             silence_s = 0.95
         try:
-            vad_mult = max(1.6, min(5.0, float(os.environ.get("ULTRON_NOISE_MULT") or 2.5)))
+            vad_mult = max(
+                1.6, min(5.0, float(os.environ.get("ULTRON_NOISE_MULT") or 2.5))
+            )
         except (TypeError, ValueError):
             vad_mult = 2.5
         start = last_voice = time.time()
@@ -1405,7 +1472,9 @@ class Ears:
                     partial_state["busy"] = False
 
         end_reason = "max_duration"
-        while not self.restart.is_set() and not self.app.done and time.time() - start < 20:
+        while (
+            not self.restart.is_set() and not self.app.done and time.time() - start < 20
+        ):
             chunk = stream.read(CHUNK)[0][:, 0]
             frames.append(chunk)
             if float(np.sqrt(np.mean(chunk.astype(np.float32) ** 2))) > max(
@@ -1424,14 +1493,19 @@ class Ears:
                         partial_state["busy"] = True
                         partial_state["last_at"] = now_rec
                         snap = [np.array(f, copy=True) for f in frames]
-                        threading.Thread(target=_run_partial, args=(snap,), daemon=True).start()
+                        threading.Thread(
+                            target=_run_partial, args=(snap,), daemon=True
+                        ).start()
             if voiced and now_rec - last_voice > silence_s:
                 end_reason = "vad_silence"
                 break
             if not voiced and now_rec - start > onset_timeout:
                 with partial_lock:
                     partial_state["aborted"] = True
-                log.info("Speech ended: duration=%.2fs reason=no_command_timeout", now_rec - start)
+                log.info(
+                    "Speech ended: duration=%.2fs reason=no_command_timeout",
+                    now_rec - start,
+                )
                 self.app.set_transcript("idle", "user", "")
                 report_state("idle", {"role": "user", "stage": "idle", "text": ""})
                 self.app.set_machine_state("IDLE_LISTENING", state="idle")
@@ -1441,7 +1515,9 @@ class Ears:
                 return
         with partial_lock:
             partial_state["aborted"] = True
-        log.info("Speech ended: duration=%.2fs reason=%s", time.time() - start, end_reason)
+        log.info(
+            "Speech ended: duration=%.2fs reason=%s", time.time() - start, end_reason
+        )
         if not frames:
             self.app.set_transcript("idle", "user", "")
             self.app.set_machine_state("IDLE_LISTENING", state="idle")
@@ -1451,7 +1527,9 @@ class Ears:
         audio_stt = np.concatenate([audio, np.zeros(SR // 4, np.float32)])
         self.app.set_machine_state("COMMAND_PROCESSING", state="thinking")
         # Run speaker verification concurrently with Whisper STT so verification adds ~0 ms latency.
-        vid_fut = self._vid_pool.submit(voice_id.verify, audio) if voice_id.active() else None
+        vid_fut = (
+            self._vid_pool.submit(voice_id.verify, audio) if voice_id.active() else None
+        )
         t_stt = time.monotonic()
         try:
             segs, _ = stt.transcribe(
@@ -1478,7 +1556,10 @@ class Ears:
             try:
                 speaker = vid_fut.result(timeout=2.0)
                 if speaker and speaker.get("status") == "KNOWN_SPEAKER":
-                    speaker["creator"] = voice_id.profile_summary().get("creator") or os.environ.get("ULTRON_CREATOR", "").strip()
+                    speaker["creator"] = (
+                        voice_id.profile_summary().get("creator")
+                        or os.environ.get("ULTRON_CREATOR", "").strip()
+                    )
             except Exception:
                 log.warning("Speaker verification future failed", exc_info=True)
         log.info(
@@ -1558,7 +1639,9 @@ def _process_image_name(pid: int) -> str:
         k32.QueryFullProcessImageNameW.restype = ctypes.c_int
         k32.CloseHandle.argtypes = [ctypes.c_void_p]
         k32.CloseHandle.restype = ctypes.c_int
-        handle = k32.OpenProcess(0x1000, 0, int(pid))  # PROCESS_QUERY_LIMITED_INFORMATION
+        handle = k32.OpenProcess(
+            0x1000, 0, int(pid)
+        )  # PROCESS_QUERY_LIMITED_INFORMATION
         if not handle:
             return ""
         try:
@@ -1573,7 +1656,9 @@ def _process_image_name(pid: int) -> str:
     return ""
 
 
-def _matches_hud_window(exe_name: str, class_name: str, title: str, ex_style: int) -> bool:
+def _matches_hud_window(
+    exe_name: str, class_name: str, title: str, ex_style: int
+) -> bool:
     """True only for the standalone DELTA dashboard window (never normal Chrome tabs or tools)."""
     if ex_style & 0x00000080:  # WS_EX_TOOLWINDOW (skip floating orb & tooltips)
         return False
@@ -1787,7 +1872,7 @@ def _resolve_hud_url(route: str = "/ultron", max_wait_s: float = 120.0) -> str:
         if time.monotonic() >= deadline:
             break
         time.sleep(0.5)
-    base = HUD[:-len("/ultron")] if HUD.endswith("/ultron") else HUD.rstrip("/")
+    base = HUD[: -len("/ultron")] if HUD.endswith("/ultron") else HUD.rstrip("/")
     return f"{base}{norm_route}"
 
 
@@ -1814,7 +1899,12 @@ def open_hud(route: str = "/ultron", *, block: bool = False) -> None:
             log.info("Launching DELTA HUD window: %s", url)
             if EDGE:  # fixed exe paths, arg lists, no shell (semgrep false positive)
                 subprocess.Popen(
-                    [str(EDGE), f"--app={url}", "--window-size=1280,820", "--new-window"],  # nosemgrep
+                    [
+                        str(EDGE),
+                        f"--app={url}",
+                        "--window-size=1280,820",
+                        "--new-window",
+                    ],  # nosemgrep
                     creationflags=NOWIN,
                 )
             else:
@@ -1921,7 +2011,10 @@ def _render_delta_label(width: int, height: int):
     draw.text((tx, ty), label, fill=255, font=font)
     mask = mask_ss.resize((width, height), Image.LANCZOS)
 
-    glow_a = np.array(mask.filter(ImageFilter.GaussianBlur(radius=2.8)), dtype=np.float32) * 0.72
+    glow_a = (
+        np.array(mask.filter(ImageFilter.GaussianBlur(radius=2.8)), dtype=np.float32)
+        * 0.72
+    )
     halo = np.zeros((height, width, 4), dtype=np.uint8)
     halo[..., 0], halo[..., 1], halo[..., 2] = 109, 40, 217
     halo[..., 3] = np.clip(glow_a, 0, 255).astype(np.uint8)
@@ -1932,7 +2025,9 @@ def _render_delta_label(width: int, height: int):
     fill[..., 1] = (204 * (1.0 - rows) + 51 * rows).astype(np.uint8)
     fill[..., 2] = (255 * (1.0 - rows) + 234 * rows).astype(np.uint8)
     fill[..., 3] = np.array(mask, dtype=np.uint8)
-    return Image.alpha_composite(Image.fromarray(halo, "RGBA"), Image.fromarray(fill, "RGBA"))
+    return Image.alpha_composite(
+        Image.fromarray(halo, "RGBA"), Image.fromarray(fill, "RGBA")
+    )
 
 
 def _rgba_to_premul_bgra(im) -> bytes:
@@ -2050,7 +2145,11 @@ class _LayeredSurface:
             return False
 
     def _ensure_dib(self, w: int, h: int, hdc_screen) -> bool:
-        if self._dib_size == (w, h) and self._hbmp is not None and self._hdc_mem is not None:
+        if (
+            self._dib_size == (w, h)
+            and self._hbmp is not None
+            and self._hdc_mem is not None
+        ):
             return True
         self._free_dib()
         self._hdc_mem = self._g32.CreateCompatibleDC(hdc_screen)
@@ -2186,6 +2285,7 @@ class Widget:
 
     def __init__(self, app: UltronApp):
         import tkinter as tk
+
         from PIL import Image
 
         self.app = app
@@ -2237,7 +2337,9 @@ class Widget:
         self._orb_last_xy = (x, y)
         self.tr_win = tk.Toplevel(self.root)
         self.tr_win.overrideredirect(True)
-        self.tr_win.attributes("-topmost", True, "-transparentcolor", self.KEY, "-alpha", 1.0)
+        self.tr_win.attributes(
+            "-topmost", True, "-transparentcolor", self.KEY, "-alpha", 1.0
+        )
         self.tr_win.configure(bg=self.KEY)
         self.tr_canvas = tk.Canvas(
             self.tr_win,
@@ -2323,7 +2425,9 @@ class Widget:
             hwnd = u32.GetAncestor(win.winfo_id(), 2) or win.winfo_id()
             ex = u32.GetWindowLongW(hwnd, -20)
             # WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE
-            u32.SetWindowLongW(hwnd, -20, ex | 0x00080000 | 0x00000020 | 0x00000080 | 0x08000000)
+            u32.SetWindowLongW(
+                hwnd, -20, ex | 0x00080000 | 0x00000020 | 0x00000080 | 0x08000000
+            )
         except Exception:
             pass
 
@@ -2361,7 +2465,9 @@ class Widget:
         r_bb = tmp_draw.textbbox((0, 0), role_label, font=role_font)
         r_h = max(12, r_bb[3] - r_bb[1])
         line_h = max(16, round(14 * self.scale * ss))
-        total_h_ss = pad_y * 2 + r_h + round(4 * self.scale * ss) + max(1, len(lines)) * line_h
+        total_h_ss = (
+            pad_y * 2 + r_h + round(4 * self.scale * ss) + max(1, len(lines)) * line_h
+        )
         self.tr_h = max(round(36 * self.scale), round(total_h_ss / ss))
         h_ss = self.tr_h * ss
 
@@ -2369,7 +2475,13 @@ class Widget:
         mask_body = Image.new("L", (w_ss, h_ss), 0)
         dr = ImageDraw.Draw(mask_role)
         db = ImageDraw.Draw(mask_body)
-        dr.text((w_ss // 2, pad_y - r_bb[1]), role_label, fill=255, font=role_font, anchor="ma")
+        dr.text(
+            (w_ss // 2, pad_y - r_bb[1]),
+            role_label,
+            fill=255,
+            font=role_font,
+            anchor="ma",
+        )
         y_line = pad_y + r_h + round(4 * self.scale * ss)
         for ln in lines:
             db.text((w_ss // 2, y_line), ln, fill=255, font=body_font, anchor="ma")
@@ -2377,12 +2489,18 @@ class Widget:
 
         m_r = mask_role.resize((self.TR_W, self.tr_h), Image.LANCZOS)
         m_b = mask_body.resize((self.TR_W, self.tr_h), Image.LANCZOS)
-        glow_src = np.maximum(np.array(m_r, dtype=np.float32), np.array(m_b, dtype=np.float32))
-        glow_img = Image.fromarray(glow_src.astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(radius=2.2))
+        glow_src = np.maximum(
+            np.array(m_r, dtype=np.float32), np.array(m_b, dtype=np.float32)
+        )
+        glow_img = Image.fromarray(glow_src.astype(np.uint8), "L").filter(
+            ImageFilter.GaussianBlur(radius=2.2)
+        )
 
         canvas_rgba = np.zeros((self.tr_h, self.TR_W, 4), dtype=np.uint8)
         canvas_rgba[..., 0], canvas_rgba[..., 1], canvas_rgba[..., 2] = 46, 16, 101
-        canvas_rgba[..., 3] = np.clip(np.array(glow_img, dtype=np.float32) * 0.75, 0, 255).astype(np.uint8)
+        canvas_rgba[..., 3] = np.clip(
+            np.array(glow_img, dtype=np.float32) * 0.75, 0, 255
+        ).astype(np.uint8)
         base = Image.fromarray(canvas_rgba, "RGBA")
 
         r_layer = np.zeros((self.tr_h, self.TR_W, 4), dtype=np.uint8)
@@ -2396,7 +2514,9 @@ class Widget:
             Image.fromarray(b_layer, "RGBA"),
         )
 
-    def _sync_transcript_pos(self, orb_x: int | None = None, orb_y: int | None = None) -> None:
+    def _sync_transcript_pos(
+        self, orb_x: int | None = None, orb_y: int | None = None
+    ) -> None:
         if not self.tr_shown or self.tr_win is None or self.win is None:
             return
         if orb_x is None:
@@ -2494,7 +2614,9 @@ class Widget:
             nx, ny = wx + dx, wy + dy
             self.win.geometry(f"+{nx}+{ny}")
             if self._ulw_active:
-                self._orb_layer.present(self._comp_buf, nx, ny, alpha=self._last_orb_alpha)
+                self._orb_layer.present(
+                    self._comp_buf, nx, ny, alpha=self._last_orb_alpha
+                )
             self._orb_last_xy = (nx, ny)
             self._sync_transcript_pos(nx, ny)
 
@@ -2616,7 +2738,15 @@ class UltronApp:
         self.done = False
         self._icon_lock = threading.Lock()
         self._tr_lock = threading.Lock()
-        self._tr: dict = {"seq": 0, "stage": "idle", "role": "user", "text": "", "user_text": "", "updated_at": 0.0, "expires_at": 0.0}
+        self._tr: dict = {
+            "seq": 0,
+            "stage": "idle",
+            "role": "user",
+            "text": "",
+            "user_text": "",
+            "updated_at": 0.0,
+            "expires_at": 0.0,
+        }
         self._listener_lock = threading.Lock()
         self._listener: dict = {
             "active": False,
@@ -2639,7 +2769,14 @@ class UltronApp:
             snap = dict(self._listener)
         changed = any(
             prev.get(k) != snap.get(k)
-            for k in ("active", "stream_open", "machine_state", "device", "last_error", "last_confidence")
+            for k in (
+                "active",
+                "stream_open",
+                "machine_state",
+                "device",
+                "last_error",
+                "last_confidence",
+            )
         )
         if push and changed:
             report_state(self.state or snap.get("state") or "idle", listener=snap)
@@ -2654,16 +2791,28 @@ class UltronApp:
             (k for k, v in LISTENER_MACHINE_MAP.items() if v == machine_state),
             "idle",
         )
-        snap = self.update_listener(push=False, state=mapped, machine_state=machine_state)
+        snap = self.update_listener(
+            push=False, state=mapped, machine_state=machine_state
+        )
         self.set_state(mapped, listener=snap)
 
-    def set_transcript(self, stage: str, role: str, text: str, user_text: str = "") -> None:
+    def set_transcript(
+        self, stage: str, role: str, text: str, user_text: str = ""
+    ) -> None:
         now = time.monotonic()
         clean = (text or "").strip()
         with self._tr_lock:
             seq = self._tr["seq"] + 1
             if stage == "idle" or (stage != "listening" and not clean):
-                self._tr = {"seq": seq, "stage": "idle", "role": role, "text": "", "user_text": "", "updated_at": now, "expires_at": 0.0}
+                self._tr = {
+                    "seq": seq,
+                    "stage": "idle",
+                    "role": role,
+                    "text": "",
+                    "user_text": "",
+                    "updated_at": now,
+                    "expires_at": 0.0,
+                }
                 return
             exp = now + 8.0 if stage == "final" else 0.0
             self._tr = {
@@ -2690,7 +2839,15 @@ class UltronApp:
             ):
                 tr["expires_at"] = now + 4.5
             if tr["expires_at"] and now >= tr["expires_at"]:
-                self._tr = {"seq": tr["seq"] + 1, "stage": "idle", "role": "user", "text": "", "user_text": "", "updated_at": now, "expires_at": 0.0}
+                self._tr = {
+                    "seq": tr["seq"] + 1,
+                    "stage": "idle",
+                    "role": "user",
+                    "text": "",
+                    "user_text": "",
+                    "updated_at": now,
+                    "expires_at": 0.0,
+                }
                 return None
             return dict(tr)
 
@@ -2887,16 +3044,22 @@ def main() -> None:
     # One copy per Windows desktop only (avoids invisible/sandbox desktops locking out Default).
     _desk = ""
     try:
-        _hd = ctypes.windll.user32.GetThreadDesktop(ctypes.windll.kernel32.GetCurrentThreadId())
+        _hd = ctypes.windll.user32.GetThreadDesktop(
+            ctypes.windll.kernel32.GetCurrentThreadId()
+        )
         _buf = ctypes.create_unicode_buffer(128)
         _need = ctypes.c_uint()
-        ctypes.windll.user32.GetUserObjectInformationW(_hd, 2, _buf, 256, ctypes.byref(_need))
+        ctypes.windll.user32.GetUserObjectInformationW(
+            _hd, 2, _buf, 256, ctypes.byref(_need)
+        )
         _desk = re.sub(r"[^A-Za-z0-9_]", "_", _buf.value or "Default")[:48]
     except Exception:
         _desk = "Default"
     ctypes.windll.kernel32.CreateMutexW(None, False, f"Local\\UltronDesktop_{_desk}")
     if ctypes.windll.kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
-        if "--open" in sys.argv:  # already running: the shortcut just opens/focuses the window
+        if (
+            "--open" in sys.argv
+        ):  # already running: the shortcut just opens/focuses the window
             open_hud(block=True)
         return
     try:  # draw the orb at real pixels (sharp) instead of letting Windows stretch it

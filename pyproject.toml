@@ -323,11 +323,14 @@ select = ["E", "F", "I", "W"]
 # prompt strings, regexes and colour tables.
 "src/ultron/ultron_desktop.py" = ["E501"]
 "src/ultron/ultron_voice.py" = ["E501"]
-"src/ultron/server/{ultron_brain,assistant_tools,bugbounty,pc_control,browser_control,desktop_control,ultron_safety,app_tracker}.py" = ["E501"]
+"src/ultron/voice_id.py" = ["E501"]
+"src/ultron/server/{ultron_brain,ultron_planner,assistant_tools,bugbounty,pc_control,browser_control,native_browser,desktop_control,desktop_bridge,vision_control,study_tools,assignment_engine,lms_submission,task_context,ultron_safety,app_tracker}.py" = ["E501"]
 "src/ultron/agents/ultron.py" = ["E501"]
 "src/ultron/channels/telegram.py" = ["E501"]
 "src/ultron/engine/openai_compat_engines.py" = ["E501"]
 "tests/analytics/test_{opt_in,preferences}.py" = ["E501"]
+"tests/test_voice_id.py" = ["E501"]
+"tests/server/test_{autonomous_planner,browser_intent_priority,classroom_institutional_account,desktop_agent,desktop_orb_transcript,hud_launcher,phase22_assignment_engine,phase23_lms_submission,phase25_live_transcript,purple_orb,tool_validation_and_leak_guard,wake_word_pipeline,workspace_routes}.py" = ["E501"]
 
 [dependency-groups]
 dev = [

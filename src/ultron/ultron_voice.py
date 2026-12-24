@@ -86,11 +86,9 @@ def _voice_mode(voice: str | None = None) -> str:
         return "local"
     if mode == "edge":
         return "edge"
-    if (
-        sys.platform == "win32"
-        and _read_cloud_env_flag("ULTRON_LOCAL_ONLY").lower()
-        in {"1", "true", "yes", "on"}
-    ):
+    if sys.platform == "win32" and _read_cloud_env_flag(
+        "ULTRON_LOCAL_ONLY"
+    ).lower() in {"1", "true", "yes", "on"}:
         return "local"
     return "edge"
 

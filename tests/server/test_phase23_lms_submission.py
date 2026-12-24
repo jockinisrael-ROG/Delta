@@ -11,8 +11,14 @@ def test_phase23_lms_platform_detection_classroom_moodle_canvas() -> None:
     from ultron.server import lms_submission
 
     cls_controls = [
-        {"name": "25DC214-Robotics and Programming-2026-2-B3 Batch 3", "url": "https://classroom.google.com/c/ODk0"},
-        {"name": "Attachment: PDF: Automation_IoT_Robotics_Notes.pdf", "type": "Hyperlink"},
+        {
+            "name": "25DC214-Robotics and Programming-2026-2-B3 Batch 3",
+            "url": "https://classroom.google.com/c/ODk0",
+        },
+        {
+            "name": "Attachment: PDF: Automation_IoT_Robotics_Notes.pdf",
+            "type": "Hyperlink",
+        },
         {"name": "Assignment_Answers.docx", "type": "Hyperlink"},
         {"name": "Turn in", "type": "Button", "x": 820, "y": 420, "enabled": True},
     ]
@@ -31,15 +37,29 @@ def test_phase23_lms_platform_detection_classroom_moodle_canvas() -> None:
     assert st_cls["platform"] == "google_classroom"
     assert "25DC214-Robotics and Programming" in st_cls["course"]
     assert st_cls["assignment"] == "Assignment-1"
-    assert st_cls["attachments"] == ["Assignment_Answers.docx"]  # excludes teacher Attachment: PDF reference
+    assert st_cls["attachments"] == [
+        "Assignment_Answers.docx"
+    ]  # excludes teacher Attachment: PDF reference
     assert st_cls["status"] == "ready_to_submit"
     assert st_cls["auth_required"] is False
 
     # Moodle portal detection
     moodle_controls = [
-        {"name": "Add submission", "type": "Button", "x": 500, "y": 400, "enabled": True},
+        {
+            "name": "Add submission",
+            "type": "Button",
+            "x": 500,
+            "y": 400,
+            "enabled": True,
+        },
         {"name": "Lab_Report.pdf", "type": "Hyperlink"},
-        {"name": "Submit assignment", "type": "Button", "x": 520, "y": 460, "enabled": True},
+        {
+            "name": "Submit assignment",
+            "type": "Button",
+            "x": 520,
+            "y": 460,
+            "enabled": True,
+        },
     ]
     moodle_text = (
         "Course: Embedded Systems\nSubmission status\nSubmitted for grading\n"
@@ -61,7 +81,15 @@ def test_phase23_lms_platform_detection_classroom_moodle_canvas() -> None:
         "school.instructure.com/courses/101/assignments/55",
         "Homework 3 - Canvas - Google Chrome",
         "Submit Assignment\nFile Upload\nSubmitted!",
-        [{"name": "Submit Assignment", "type": "Button", "x": 400, "y": 300, "enabled": True}],
+        [
+            {
+                "name": "Submit Assignment",
+                "type": "Button",
+                "x": 400,
+                "y": 300,
+                "enabled": True,
+            }
+        ],
     )
     assert st_cvs["platform"] == "canvas"
     assert st_cvs["is_assignment_page"] is True
@@ -88,7 +116,9 @@ def test_phase23_validation_guards_and_failure_recovery(tmp_path: Path) -> None:
         "attachments": [],
     }
     # 1. Unverified doc blocked
-    ok, msg = lms_submission.validate_destination_and_file(task_context.get_context(conv), base_state, str(f))
+    ok, msg = lms_submission.validate_destination_and_file(
+        task_context.get_context(conv), base_state, str(f)
+    )
     assert not ok and "Quality Control" in msg
 
     task_context.update_context(conv, last_doc_verified=True)
@@ -101,19 +131,27 @@ def test_phase23_validation_guards_and_failure_recovery(tmp_path: Path) -> None:
 
     # 3. Wrong page (not on assignment view)
     ok, msg = lms_submission.validate_destination_and_file(
-        task_context.get_context(conv), {**base_state, "is_assignment_page": False}, str(f)
+        task_context.get_context(conv),
+        {**base_state, "is_assignment_page": False},
+        str(f),
     )
     assert not ok and msg.startswith("WRONG_DESTINATION:")
 
     # 4. Wrong course mismatch
     ok, msg = lms_submission.validate_destination_and_file(
-        task_context.get_context(conv), base_state, str(f), expected_course="Discrete Mathematics"
+        task_context.get_context(conv),
+        base_state,
+        str(f),
+        expected_course="Discrete Mathematics",
     )
     assert not ok and msg.startswith("WRONG_DESTINATION:")
 
     # 5. Wrong assignment mismatch
     ok, msg = lms_submission.validate_destination_and_file(
-        task_context.get_context(conv), base_state, str(f), expected_assignment="Assignment-4 Final Exam"
+        task_context.get_context(conv),
+        base_state,
+        str(f),
+        expected_assignment="Assignment-4 Final Exam",
     )
     assert not ok and msg.startswith("WRONG_DESTINATION:")
 
@@ -138,75 +176,86 @@ def test_phase23_delayed_upload_and_confirmed_modal_submission(tmp_path: Path) -
     task_context.update_context(conv, last_file=str(f), last_doc_verified=True)
 
     # Sequence of UI states for upload: initial assignment page -> upload in progress -> completed chip
-    upload_states = iter([
-        {
-            "platform": "google_classroom",
-            "platform_label": "Google Classroom",
-            "url": "classroom.google.com/c/1/a/2/details",
-            "title": "Practice Assignment",
-            "course": "CS101 Test Course",
-            "assignment": "Practice Assignment",
-            "auth_required": False,
-            "is_assignment_page": True,
-            "attachments": [],
-            "status": "assigned",
-            "upload_in_progress": False,
-            "upload_error": "",
-            "_controls": [{"name": "Add or create", "x": 800, "y": 350, "enabled": True}],
-            "_visible_text": "Your work\nAssigned",
-        },
-        {
-            "platform": "google_classroom",
-            "platform_label": "Google Classroom",
-            "url": "classroom.google.com/c/1/a/2/details",
-            "title": "Practice Assignment",
-            "course": "CS101 Test Course",
-            "assignment": "Practice Assignment",
-            "auth_required": False,
-            "is_assignment_page": True,
-            "attachments": [],
-            "status": "assigned",
-            "upload_in_progress": True,
-            "upload_error": "",
-            "_controls": [{"name": "Browse", "x": 500, "y": 360, "enabled": True}],
-            "_visible_text": "Insert files using Google Drive\nBrowse",
-        },
-        {
-            "platform": "google_classroom",
-            "platform_label": "Google Classroom",
-            "url": "classroom.google.com/c/1/a/2/details",
-            "title": "Practice Assignment",
-            "course": "CS101 Test Course",
-            "assignment": "Practice Assignment",
-            "auth_required": False,
-            "is_assignment_page": True,
-            "attachments": [],
-            "status": "assigned",
-            "upload_in_progress": True,
-            "upload_error": "",
-            "_controls": [{"name": "Turn in", "x": 800, "y": 420, "enabled": False}],
-            "_visible_text": "Uploading Assignment_Answers.docx 65%",
-        },
-        {
-            "platform": "google_classroom",
-            "platform_label": "Google Classroom",
-            "url": "classroom.google.com/c/1/a/2/details",
-            "title": "Practice Assignment",
-            "course": "CS101 Test Course",
-            "assignment": "Practice Assignment",
-            "auth_required": False,
-            "is_assignment_page": True,
-            "attachments": ["Assignment_Answers.docx"],
-            "status": "ready_to_submit",
-            "upload_in_progress": False,
-            "upload_error": "",
-            "_controls": [
-                {"name": "Assignment_Answers.docx", "x": 780, "y": 360, "enabled": True},
-                {"name": "Turn in", "x": 800, "y": 420, "enabled": True},
-            ],
-            "_visible_text": "Your work\nAssigned\nAssignment_Answers.docx\nTurn in",
-        },
-    ])
+    upload_states = iter(
+        [
+            {
+                "platform": "google_classroom",
+                "platform_label": "Google Classroom",
+                "url": "classroom.google.com/c/1/a/2/details",
+                "title": "Practice Assignment",
+                "course": "CS101 Test Course",
+                "assignment": "Practice Assignment",
+                "auth_required": False,
+                "is_assignment_page": True,
+                "attachments": [],
+                "status": "assigned",
+                "upload_in_progress": False,
+                "upload_error": "",
+                "_controls": [
+                    {"name": "Add or create", "x": 800, "y": 350, "enabled": True}
+                ],
+                "_visible_text": "Your work\nAssigned",
+            },
+            {
+                "platform": "google_classroom",
+                "platform_label": "Google Classroom",
+                "url": "classroom.google.com/c/1/a/2/details",
+                "title": "Practice Assignment",
+                "course": "CS101 Test Course",
+                "assignment": "Practice Assignment",
+                "auth_required": False,
+                "is_assignment_page": True,
+                "attachments": [],
+                "status": "assigned",
+                "upload_in_progress": True,
+                "upload_error": "",
+                "_controls": [{"name": "Browse", "x": 500, "y": 360, "enabled": True}],
+                "_visible_text": "Insert files using Google Drive\nBrowse",
+            },
+            {
+                "platform": "google_classroom",
+                "platform_label": "Google Classroom",
+                "url": "classroom.google.com/c/1/a/2/details",
+                "title": "Practice Assignment",
+                "course": "CS101 Test Course",
+                "assignment": "Practice Assignment",
+                "auth_required": False,
+                "is_assignment_page": True,
+                "attachments": [],
+                "status": "assigned",
+                "upload_in_progress": True,
+                "upload_error": "",
+                "_controls": [
+                    {"name": "Turn in", "x": 800, "y": 420, "enabled": False}
+                ],
+                "_visible_text": "Uploading Assignment_Answers.docx 65%",
+            },
+            {
+                "platform": "google_classroom",
+                "platform_label": "Google Classroom",
+                "url": "classroom.google.com/c/1/a/2/details",
+                "title": "Practice Assignment",
+                "course": "CS101 Test Course",
+                "assignment": "Practice Assignment",
+                "auth_required": False,
+                "is_assignment_page": True,
+                "attachments": ["Assignment_Answers.docx"],
+                "status": "ready_to_submit",
+                "upload_in_progress": False,
+                "upload_error": "",
+                "_controls": [
+                    {
+                        "name": "Assignment_Answers.docx",
+                        "x": 780,
+                        "y": 360,
+                        "enabled": True,
+                    },
+                    {"name": "Turn in", "x": 800, "y": 420, "enabled": True},
+                ],
+                "_visible_text": "Your work\nAssigned\nAssignment_Answers.docx\nTurn in",
+            },
+        ]
+    )
 
     last_st = None
 
@@ -220,9 +269,18 @@ def test_phase23_delayed_upload_and_confirmed_modal_submission(tmp_path: Path) -
 
     clicks: list[tuple[int, int]] = []
     with (
-        patch("ultron.server.desktop_control.click_at", side_effect=lambda x, y: clicks.append((x, y)) or "ok"),
-        patch.object(lms_submission, "_windows_open_dialog", side_effect=[None, {"hwnd": 999, "title": "Open"}]),
-        patch.object(lms_submission, "_fill_windows_open_dialog", return_value=(True, "")),
+        patch(
+            "ultron.server.desktop_control.click_at",
+            side_effect=lambda x, y: clicks.append((x, y)) or "ok",
+        ),
+        patch.object(
+            lms_submission,
+            "_windows_open_dialog",
+            side_effect=[None, {"hwnd": 999, "title": "Open"}],
+        ),
+        patch.object(
+            lms_submission, "_fill_windows_open_dialog", return_value=(True, "")
+        ),
         patch("time.sleep", return_value=None),
     ):
         up_res = lms_submission.upload_to_lms(
@@ -243,28 +301,35 @@ def test_phase23_delayed_upload_and_confirmed_modal_submission(tmp_path: Path) -
     assert "Assignment_Answers.docx" in prep["confirm"]
 
     # Execute submission MUST click Turn in, click confirmation modal, and verify Turned in state
-    sub_states = iter([
-        last_st,
-        {
-            **last_st,
-            "_controls": [
-                {"name": "Turn in", "x": 800, "y": 420, "enabled": True},
-                {"name": "Cancel", "x": 520, "y": 480, "enabled": True},
-                {"name": "Turn in", "x": 620, "y": 480, "enabled": True},
-            ],
-            "_visible_text": "Turn in your work? One attachment will be submitted for Practice Assignment. Cancel Turn in",
-        },
-        {
-            **last_st,
-            "status": "submitted",
-            "_controls": [{"name": "Unsubmit", "x": 800, "y": 420, "enabled": True}],
-            "_visible_text": "Your work\nTurned in\nAssignment_Answers.docx\nUnsubmit",
-        },
-    ])
+    sub_states = iter(
+        [
+            last_st,
+            {
+                **last_st,
+                "_controls": [
+                    {"name": "Turn in", "x": 800, "y": 420, "enabled": True},
+                    {"name": "Cancel", "x": 520, "y": 480, "enabled": True},
+                    {"name": "Turn in", "x": 620, "y": 480, "enabled": True},
+                ],
+                "_visible_text": "Turn in your work? One attachment will be submitted for Practice Assignment. Cancel Turn in",
+            },
+            {
+                **last_st,
+                "status": "submitted",
+                "_controls": [
+                    {"name": "Unsubmit", "x": 800, "y": 420, "enabled": True}
+                ],
+                "_visible_text": "Your work\nTurned in\nAssignment_Answers.docx\nUnsubmit",
+            },
+        ]
+    )
     sub_clicks: list[tuple[int, int]] = []
     with (
         patch("ultron.server.desktop_control.focus", return_value="ok"),
-        patch("ultron.server.desktop_control.click_at", side_effect=lambda x, y: sub_clicks.append((x, y)) or "ok"),
+        patch(
+            "ultron.server.desktop_control.click_at",
+            side_effect=lambda x, y: sub_clicks.append((x, y)) or "ok",
+        ),
         patch("time.sleep", return_value=None),
     ):
         sub_res = lms_submission.execute_lms_submission(
@@ -283,9 +348,22 @@ def test_phase23_open_file_desktop_bridge_forwarding(tmp_path: Path) -> None:
     doc.write_bytes(b"docx")
 
     with (
-        patch.object(desktop_bridge, "session_environment", return_value={"is_interactive_default": False}),
-        patch.object(desktop_bridge, "maybe_forward", return_value=(True, "Opened Assignment_Answers.docx visibly (Assignment_Answers.docx - Word).")) as fwd,
+        patch.object(
+            desktop_bridge,
+            "session_environment",
+            return_value={"is_interactive_default": False},
+        ),
+        patch.object(
+            desktop_bridge,
+            "maybe_forward",
+            return_value=(
+                True,
+                "Opened Assignment_Answers.docx visibly (Assignment_Answers.docx - Word).",
+            ),
+        ) as fwd,
     ):
-        res = assistant_tools.run("open_file", {"path": str(doc)}, "open Assignment_Answers.docx")
+        res = assistant_tools.run(
+            "open_file", {"path": str(doc)}, "open Assignment_Answers.docx"
+        )
         assert "Opened Assignment_Answers.docx visibly" in res
         fwd.assert_called_once()

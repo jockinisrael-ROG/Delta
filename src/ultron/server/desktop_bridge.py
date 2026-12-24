@@ -19,7 +19,6 @@ import os
 import secrets
 import threading
 import time
-from pathlib import Path
 from typing import Any
 
 import httpx
@@ -35,7 +34,15 @@ _HTTPD: http.server.ThreadingHTTPServer | None = None
 _THREAD: threading.Thread | None = None
 _TOKEN: str = ""
 
-_ALLOWED_MODULES = frozenset({"pc_control", "desktop_control", "vision_control", "assistant_tools", "native_browser"})
+_ALLOWED_MODULES = frozenset(
+    {
+        "pc_control",
+        "desktop_control",
+        "vision_control",
+        "assistant_tools",
+        "native_browser",
+    }
+)
 
 
 def _user_object_name(handle: int) -> str:
@@ -45,7 +52,9 @@ def _user_object_name(handle: int) -> str:
     buf = ctypes.create_unicode_buffer(128)
     needed = w.DWORD()
     # UOI_NAME = 2
-    if user32.GetUserObjectInformationW(handle, 2, buf, ctypes.sizeof(buf), ctypes.byref(needed)):
+    if user32.GetUserObjectInformationW(
+        handle, 2, buf, ctypes.sizeof(buf), ctypes.byref(needed)
+    ):
         return str(buf.value or "")
     return ""
 
@@ -79,7 +88,15 @@ def session_environment() -> dict[str, Any]:
 def verify_window(hwnd: int) -> dict[str, Any]:
     """Verify whether *hwnd* is a real visible window in the active console Windows session."""
     if not hwnd:
-        return {"hwnd": 0, "exists": False, "visible": False, "pid": 0, "session_id": -1, "same_console_session": False, "title": ""}
+        return {
+            "hwnd": 0,
+            "exists": False,
+            "visible": False,
+            "pid": 0,
+            "session_id": -1,
+            "same_console_session": False,
+            "title": "",
+        }
     k32 = ctypes.windll.kernel32
     user32 = ctypes.windll.user32
     exists = bool(user32.IsWindow(hwnd))
@@ -107,7 +124,9 @@ def verify_window(hwnd: int) -> dict[str, Any]:
     }
 
 
-def _dispatch_local(module: str, op: str, name: str, args: dict[str, Any], said: str) -> Any:
+def _dispatch_local(
+    module: str, op: str, name: str, args: dict[str, Any], said: str
+) -> Any:
     if module not in _ALLOWED_MODULES:
         raise ValueError(f"Module {module!r} is not allowed via desktop bridge")
     setattr(_IN_BRIDGE, "active", True)
@@ -115,18 +134,31 @@ def _dispatch_local(module: str, op: str, name: str, args: dict[str, Any], said:
         if module == "pc_control":
             from ultron.server import pc_control
 
-            return pc_control.execute(name, args) if op == "execute" else pc_control.run(name, args, said)
+            return (
+                pc_control.execute(name, args)
+                if op == "execute"
+                else pc_control.run(name, args, said)
+            )
         if module == "desktop_control":
             from ultron.server import desktop_control
 
-            return desktop_control.execute(name, args) if op == "execute" else desktop_control.run(name, args, said)
+            return (
+                desktop_control.execute(name, args)
+                if op == "execute"
+                else desktop_control.run(name, args, said)
+            )
         if module == "vision_control":
             from ultron.server import vision_control
 
             if op == "analyze_screen":
-                return vision_control.analyze_screen(str(args.get("question", "")), mode=str(args.get("mode", "active_monitor")))
+                return vision_control.analyze_screen(
+                    str(args.get("question", "")),
+                    mode=str(args.get("mode", "active_monitor")),
+                )
             if op == "set_enabled":
-                return vision_control.set_vision_enabled(bool(args.get("enabled", True)))
+                return vision_control.set_vision_enabled(
+                    bool(args.get("enabled", True))
+                )
             return vision_control.run(name, args, said)
         if module == "native_browser":
             from ultron.server import native_browser
@@ -207,7 +239,11 @@ def start_bridge() -> dict[str, Any] | None:
         return None
     with _SERVER_LOCK:
         if _HTTPD is not None:
-            return json.loads(_BRIDGE_FILE.read_text(encoding="utf-8")) if _BRIDGE_FILE.exists() else None
+            return (
+                json.loads(_BRIDGE_FILE.read_text(encoding="utf-8"))
+                if _BRIDGE_FILE.exists()
+                else None
+            )
         _TOKEN = secrets.token_hex(32)
         httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _BridgeHandler)
         port = httpd.server_address[1]
@@ -219,10 +255,14 @@ def start_bridge() -> dict[str, Any] | None:
         }
         _BRIDGE_FILE.parent.mkdir(parents=True, exist_ok=True)
         _BRIDGE_FILE.write_text(json.dumps(info, indent=2), encoding="utf-8")
-        t = threading.Thread(target=httpd.serve_forever, daemon=True, name="ultron-desktop-bridge")
+        t = threading.Thread(
+            target=httpd.serve_forever, daemon=True, name="ultron-desktop-bridge"
+        )
         t.start()
         _HTTPD, _THREAD = httpd, t
-        logger.info("Interactive WinSta0\\Default desktop bridge listening on %s", info["url"])
+        logger.info(
+            "Interactive WinSta0\\Default desktop bridge listening on %s", info["url"]
+        )
         return info
 
 

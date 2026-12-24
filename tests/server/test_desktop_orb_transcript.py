@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import ctypes
-import time
 
 from ultron import ultron_desktop
 
@@ -9,8 +8,17 @@ from ultron import ultron_desktop
 def test_compute_transcript_geometry_places_centered_above_orb_and_clamps_edges():
     # Normal position: centered horizontally directly above the 96px orb
     tx, ty = ultron_desktop.compute_transcript_geometry(
-        orb_x=1000, orb_y=600, orb_size=96, orb_label_h=29,
-        tr_w=296, tr_h=48, vx=0, vy=0, vw=1920, vh=1080, gap=8,
+        orb_x=1000,
+        orb_y=600,
+        orb_size=96,
+        orb_label_h=29,
+        tr_w=296,
+        tr_h=48,
+        vx=0,
+        vy=0,
+        vw=1920,
+        vh=1080,
+        gap=8,
     )
     assert tx == 1000 + 48 - 148
     assert ty == 600 - 48 - 8
@@ -18,16 +26,34 @@ def test_compute_transcript_geometry_places_centered_above_orb_and_clamps_edges(
 
     # Right screen edge: clamped cleanly inside virtual desktop
     tx_r, ty_r = ultron_desktop.compute_transcript_geometry(
-        orb_x=1800, orb_y=600, orb_size=96, orb_label_h=29,
-        tr_w=296, tr_h=48, vx=0, vy=0, vw=1920, vh=1080, gap=8,
+        orb_x=1800,
+        orb_y=600,
+        orb_size=96,
+        orb_label_h=29,
+        tr_w=296,
+        tr_h=48,
+        vx=0,
+        vy=0,
+        vw=1920,
+        vh=1080,
+        gap=8,
     )
     assert tx_r + 296 <= 1920 - 6
     assert ty_r == 600 - 48 - 8
 
     # Top edge flush against ceiling: falls back below orb so it never clips off top
     tx_top, ty_top = ultron_desktop.compute_transcript_geometry(
-        orb_x=500, orb_y=4, orb_size=96, orb_label_h=29,
-        tr_w=296, tr_h=48, vx=0, vy=0, vw=1920, vh=1080, gap=8,
+        orb_x=500,
+        orb_y=4,
+        orb_size=96,
+        orb_label_h=29,
+        tr_w=296,
+        tr_h=48,
+        vx=0,
+        vy=0,
+        vw=1920,
+        vh=1080,
+        gap=8,
     )
     assert ty_top == 4 + 96 + 29 + 8
 
@@ -36,7 +62,15 @@ def test_app_transcript_lifecycle_listening_final_speaking_and_clear():
     app = ultron_desktop.UltronApp.__new__(ultron_desktop.UltronApp)
     app.mouth = type("M", (), {"speaking": False})()
     app._tr_lock = ultron_desktop.threading.Lock()
-    app._tr = {"seq": 0, "stage": "idle", "role": "user", "text": "", "user_text": "", "updated_at": 0.0, "expires_at": 0.0}
+    app._tr = {
+        "seq": 0,
+        "stage": "idle",
+        "role": "user",
+        "text": "",
+        "user_text": "",
+        "updated_at": 0.0,
+        "expires_at": 0.0,
+    }
 
     assert app.get_transcript() is None
 
@@ -58,7 +92,9 @@ def test_app_transcript_lifecycle_listening_final_speaking_and_clear():
     assert app.get_transcript() is None
 
 
-def test_real_tk_widget_above_orb_overlay_follows_drag_and_is_transparent_clickthrough(monkeypatch):
+def test_real_tk_widget_above_orb_overlay_follows_drag_and_is_transparent_clickthrough(
+    monkeypatch,
+):
     monkeypatch.setattr(ultron_desktop, "orb_frames", lambda st, size: [])
     app = ultron_desktop.UltronApp.__new__(ultron_desktop.UltronApp)
     app.s = {"widget": True, "widget_pos": [500, 500]}
@@ -66,7 +102,15 @@ def test_real_tk_widget_above_orb_overlay_follows_drag_and_is_transparent_clickt
     app.done = False
     app.mouth = type("M", (), {"speaking": False})()
     app._tr_lock = ultron_desktop.threading.Lock()
-    app._tr = {"seq": 0, "stage": "idle", "role": "user", "text": "", "user_text": "", "updated_at": 0.0, "expires_at": 0.0}
+    app._tr = {
+        "seq": 0,
+        "stage": "idle",
+        "role": "user",
+        "text": "",
+        "user_text": "",
+        "updated_at": 0.0,
+        "expires_at": 0.0,
+    }
     app.toggle_widget = lambda *_: None
 
     w = ultron_desktop.Widget(app)
@@ -76,7 +120,9 @@ def test_real_tk_widget_above_orb_overlay_follows_drag_and_is_transparent_clickt
         assert not w.tr_shown
 
         # Emit partial speech -> appears directly ABOVE orb, zero rectangles/cards/shadows on canvas
-        app.set_transcript("listening", "user", "Hey Delta open Notepad and search robotics notes")
+        app.set_transcript(
+            "listening", "user", "Hey Delta open Notepad and search robotics notes"
+        )
         w._render_transcript(True)
         w.win.update_idletasks()
         w.tr_win.update_idletasks()
@@ -94,7 +140,10 @@ def test_real_tk_widget_above_orb_overlay_follows_drag_and_is_transparent_clickt
         assert tr_y0 + w.tr_h <= orb_y0, (tr_y0, w.tr_h, orb_y0)
 
         # Verify WS_EX_TRANSPARENT (0x20) + WS_EX_NOACTIVATE (0x08000000) click-through style
-        hwnd = ctypes.windll.user32.GetAncestor(w.tr_win.winfo_id(), 2) or w.tr_win.winfo_id()
+        hwnd = (
+            ctypes.windll.user32.GetAncestor(w.tr_win.winfo_id(), 2)
+            or w.tr_win.winfo_id()
+        )
         ex = ctypes.windll.user32.GetWindowLongW(hwnd, -20)
         assert (ex & 0x00000020) != 0, hex(ex)
 

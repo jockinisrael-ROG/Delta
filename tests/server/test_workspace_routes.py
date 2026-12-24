@@ -15,7 +15,9 @@ def _make_client() -> TestClient:
     return TestClient(app)
 
 
-def test_workspace_files_lists_allowed_folder_and_filters(tmp_path: Path, monkeypatch) -> None:
+def test_workspace_files_lists_allowed_folder_and_filters(
+    tmp_path: Path, monkeypatch
+) -> None:
     dl = tmp_path / "Downloads"
     dl.mkdir()
     (dl / "notes.pdf").write_bytes(b"%PDF-1.4 test")
@@ -71,7 +73,9 @@ def test_workspace_documents_filters_by_extension(tmp_path: Path, monkeypatch) -
     assert [d["name"] for d in pptx.json()["documents"]] == ["slides.pptx"]
 
 
-def test_workspace_open_blocks_traversal_and_opens_valid_file(tmp_path: Path, monkeypatch) -> None:
+def test_workspace_open_blocks_traversal_and_opens_valid_file(
+    tmp_path: Path, monkeypatch
+) -> None:
     dl = tmp_path / "Downloads"
     dl.mkdir()
     target = dl / "hello.txt"
@@ -90,12 +94,18 @@ def test_workspace_open_blocks_traversal_and_opens_valid_file(tmp_path: Path, mo
         assert client.post("/v1/ultron/workspace/open", json=bad).status_code == 400
 
     assert (
-        client.post("/v1/ultron/workspace/open", json={"name": "missing.txt", "folder": "Downloads"}).status_code
+        client.post(
+            "/v1/ultron/workspace/open",
+            json={"name": "missing.txt", "folder": "Downloads"},
+        ).status_code
         == 404
     )
 
     with patch("os.name", "nt"), patch("os.startfile", create=True) as mock_start:
-        ok = client.post("/v1/ultron/workspace/open", json={"name": "hello.txt", "folder": "Downloads"})
+        ok = client.post(
+            "/v1/ultron/workspace/open",
+            json={"name": "hello.txt", "folder": "Downloads"},
+        )
         assert ok.status_code == 200
         assert ok.json()["ok"] is True
         mock_start.assert_called_once()
@@ -111,7 +121,13 @@ def test_browser_state_exposes_non_secret_institutional_metadata(monkeypatch) ->
         "account_verified": True,
         "auth_required": False,
         "selected_container": "course_list",
-        "list_items": [{"index": 1, "name": "Robotics and Programming", "url": "https://classroom.google.com/u/1/c/1"}],
+        "list_items": [
+            {
+                "index": 1,
+                "name": "Robotics and Programming",
+                "url": "https://classroom.google.com/u/1/c/1",
+            }
+        ],
     }
     fake_pref = {
         "preferred_email": "student@karunya.edu.in",
@@ -121,7 +137,10 @@ def test_browser_state_exposes_non_secret_institutional_metadata(monkeypatch) ->
 
     with (
         patch("ultron.server.task_context.get_context", return_value=fake_ctx),
-        patch("ultron.server.native_browser.get_preferred_classroom_account", return_value=fake_pref),
+        patch(
+            "ultron.server.native_browser.get_preferred_classroom_account",
+            return_value=fake_pref,
+        ),
     ):
         resp = _make_client().get("/v1/ultron/browser/state")
 

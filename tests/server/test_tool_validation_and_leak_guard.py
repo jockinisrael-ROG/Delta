@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import json
 
-import pytest
-
 from ultron import ultron_desktop as ud
 from ultron.server import task_context, ultron_brain, ultron_planner
 
@@ -126,7 +124,10 @@ def test_read_my_pdf_uses_only_pdf_tool_no_web_search(monkeypatch):
     monkeypatch.setattr(
         ultron_brain,
         "_call_in_local_ctx",
-        lambda _lo, _fn, *_a, **_kw: {"role": "assistant", "content": "The PDF covers kinematics equations on Page 1."},
+        lambda _lo, _fn, *_a, **_kw: {
+            "role": "assistant",
+            "content": "The PDF covers kinematics equations on Page 1.",
+        },
     )
 
     out = _run_reply_text(conv, "Read my PDF.")
@@ -143,7 +144,9 @@ def test_open_downloads_folder_uses_only_explorer_no_web_search(monkeypatch):
     monkeypatch.setattr(
         ultron_brain,
         "_run_tool_raw",
-        lambda c, n, a, s="": calls.append((n, dict(a))) or "Opened File Explorer (Downloads).",
+        lambda c, n, a, s="": (
+            calls.append((n, dict(a))) or "Opened File Explorer (Downloads)."
+        ),
     )
 
     out = _run_reply_text(conv, "Open my Downloads folder.")
@@ -174,7 +177,9 @@ def test_google_classroom_latest_assignment_never_calls_web_search(monkeypatch):
                         "type": "function",
                         "function": {
                             "name": "web_search",
-                            "arguments": json.dumps({"query": "latest provider information 2026 CMS"}),
+                            "arguments": json.dumps(
+                                {"query": "latest provider information 2026 CMS"}
+                            ),
                         },
                     }
                 ],
@@ -191,20 +196,28 @@ def test_google_classroom_latest_assignment_never_calls_web_search(monkeypatch):
                         "type": "function",
                         "function": {
                             "name": "native_open_site",
-                            "arguments": json.dumps({"url": "https://classroom.google.com"}),
+                            "arguments": json.dumps(
+                                {"url": "https://classroom.google.com"}
+                            ),
                         },
                     }
                 ],
             }
         if False:
             yield ""
-        return {"role": "assistant", "content": "Opened Google Classroom.", "tool_calls": None}
+        return {
+            "role": "assistant",
+            "content": "Opened Google Classroom.",
+            "tool_calls": None,
+        }
 
     monkeypatch.setattr(ultron_brain, "_chat_stream", lambda *a, **kw: fake_stream())
     monkeypatch.setattr(
         ultron_brain,
         "_run_tool_raw",
-        lambda c, n, a, s="": executed.append((n, dict(a))) or "Opened classroom.google.com.",
+        lambda c, n, a, s="": (
+            executed.append((n, dict(a))) or "Opened classroom.google.com."
+        ),
     )
     monkeypatch.setattr(ultron_planner, "incomplete_plan_nudge", lambda *a, **kw: None)
 
@@ -216,7 +229,9 @@ def test_google_classroom_latest_assignment_never_calls_web_search(monkeypatch):
     _assert_no_internal_leaks(out)
 
 
-def test_blocked_search_and_unavailable_tool_never_leak_internal_instructions(monkeypatch):
+def test_blocked_search_and_unavailable_tool_never_leak_internal_instructions(
+    monkeypatch,
+):
     conv = "reg-blocked-search"
     task_context.clear_context(conv)
 
@@ -233,13 +248,17 @@ def test_blocked_search_and_unavailable_tool_never_leak_internal_instructions(mo
                     "type": "function",
                     "function": {
                         "name": "web_search",
-                        "arguments": json.dumps({"query": "latest provider information 2026 CMS"}),
+                        "arguments": json.dumps(
+                            {"query": "latest provider information 2026 CMS"}
+                        ),
                     },
                 }
             ],
         }
 
-    monkeypatch.setattr(ultron_brain, "_chat_stream", lambda *a, **kw: fake_blocked_stream())
+    monkeypatch.setattr(
+        ultron_brain, "_chat_stream", lambda *a, **kw: fake_blocked_stream()
+    )
 
     events_blocked = list(
         ultron_brain.reply_events(
@@ -268,7 +287,10 @@ def test_blocked_search_and_unavailable_tool_never_leak_internal_instructions(mo
                     {
                         "id": "cu",
                         "type": "function",
-                        "function": {"name": "nonexistent_tool", "arguments": '{"foo": "bar"}'},
+                        "function": {
+                            "name": "nonexistent_tool",
+                            "arguments": '{"foo": "bar"}',
+                        },
                     }
                 ],
             }
@@ -281,9 +303,16 @@ def test_blocked_search_and_unavailable_tool_never_leak_internal_instructions(mo
             "tool_calls": None,
         }
 
-    monkeypatch.setattr(ultron_brain, "_chat_stream", lambda *a, **kw: fake_unknown_stream())
+    monkeypatch.setattr(
+        ultron_brain, "_chat_stream", lambda *a, **kw: fake_unknown_stream()
+    )
     out_unavail = _run_reply_text("reg-unavail", "Run quantum flux check")
     _assert_no_internal_leaks(out_unavail)
     assert "nonexistent_tool" not in out_unavail
     assert '{"foo"' not in out_unavail
-    assert ud._persona("STOP repeating web_search — it is BLOCKED on this page. Choose a DIFFERENT tool right now.") == ""
+    assert (
+        ud._persona(
+            "STOP repeating web_search — it is BLOCKED on this page. Choose a DIFFERENT tool right now."
+        )
+        == ""
+    )

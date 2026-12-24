@@ -13,7 +13,6 @@ import re
 import time
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
 
@@ -54,10 +53,14 @@ _LMS_PROFILES: dict[str, dict[str, Any]] = {
         "add_trigger_re": re.compile(r"^(?:\+\s*)?add\s+or\s+create$", re.I),
         "file_option_re": re.compile(r"^(?:file|upload\s+file)$", re.I),
         "tab_first_re": re.compile(r"^upload$", re.I),
-        "browse_btn_re": re.compile(r"^(?:browse|select\s+files?\s+from\s+your\s+device)$", re.I),
+        "browse_btn_re": re.compile(
+            r"^(?:browse|select\s+files?\s+from\s+your\s+device)$", re.I
+        ),
         "save_after_upload_re": None,
         "submit_btn_re": re.compile(r"^(?:turn\s+in|resubmit|hand\s+in)$", re.I),
-        "confirm_btn_re": re.compile(r"^(?:turn\s+in|resubmit|hand\s+in|confirm)$", re.I),
+        "confirm_btn_re": re.compile(
+            r"^(?:turn\s+in|resubmit|hand\s+in|confirm)$", re.I
+        ),
         "submitted_re": re.compile(r"(?<!not\s)\b(turned\s+in|unsubmit)\b", re.I),
     },
     "moodle": {
@@ -67,42 +70,75 @@ _LMS_PROFILES: dict[str, dict[str, Any]] = {
             re.compile(r"^(?:add\.\.\.|add\s+file)$", re.I),
             re.compile(r"^upload\s+a\s+file$", re.I),
         ),
-        "add_trigger_re": re.compile(r"^(?:add\.\.\.|add\s+file|upload\s+a\s+file)$", re.I),
+        "add_trigger_re": re.compile(
+            r"^(?:add\.\.\.|add\s+file|upload\s+a\s+file)$", re.I
+        ),
         "file_option_re": re.compile(r"^upload\s+a\s+file$", re.I),
         "tab_first_re": re.compile(r"^upload\s+a\s+file$", re.I),
-        "browse_btn_re": re.compile(r"^(?:choose\s+file|browse|select\s+file|attachment)$", re.I),
-        "save_after_upload_re": re.compile(r"^(?:upload\s+this\s+file|save\s+changes)$", re.I),
-        "submit_btn_re": re.compile(r"^(?:submit\s+assignment|save\s+changes|turn\s+in|submit)$", re.I),
+        "browse_btn_re": re.compile(
+            r"^(?:choose\s+file|browse|select\s+file|attachment)$", re.I
+        ),
+        "save_after_upload_re": re.compile(
+            r"^(?:upload\s+this\s+file|save\s+changes)$", re.I
+        ),
+        "submit_btn_re": re.compile(
+            r"^(?:submit\s+assignment|save\s+changes|turn\s+in|submit)$", re.I
+        ),
         "confirm_btn_re": re.compile(r"^(?:continue|confirm|submit|yes)$", re.I),
-        "submitted_re": re.compile(r"\b(submitted\s+for\s+grading|turned\s+in)\b", re.I),
+        "submitted_re": re.compile(
+            r"\b(submitted\s+for\s+grading|turned\s+in)\b", re.I
+        ),
     },
     "canvas": {
         "label": "Canvas LMS",
         "open_section_btns": (
-            re.compile(r"^(?:start\s+assignment|new\s+attempt|submit\s+assignment|resubmit\s+assignment)$", re.I),
+            re.compile(
+                r"^(?:start\s+assignment|new\s+attempt|submit\s+assignment|resubmit\s+assignment)$",
+                re.I,
+            ),
             re.compile(r"^(?:file\s+upload|upload\s+file)$", re.I),
         ),
-        "add_trigger_re": re.compile(r"^(?:upload\s+file|choose\s+file|attach\s+file)$", re.I),
+        "add_trigger_re": re.compile(
+            r"^(?:upload\s+file|choose\s+file|attach\s+file)$", re.I
+        ),
         "file_option_re": None,
         "tab_first_re": re.compile(r"^file\s+upload$", re.I),
         "browse_btn_re": re.compile(r"^(?:choose\s+file|browse|select\s+file)$", re.I),
         "save_after_upload_re": None,
         "submit_btn_re": re.compile(r"^(?:submit\s+assignment|submit)$", re.I),
-        "confirm_btn_re": re.compile(r"^(?:submit\s+assignment|confirm|yes|submit)$", re.I),
-        "submitted_re": re.compile(r"\b(submitted!|submission\s+details|attempt\s+\d+\s+submitted)\b", re.I),
+        "confirm_btn_re": re.compile(
+            r"^(?:submit\s+assignment|confirm|yes|submit)$", re.I
+        ),
+        "submitted_re": re.compile(
+            r"\b(submitted!|submission\s+details|attempt\s+\d+\s+submitted)\b", re.I
+        ),
     },
     "generic_lms": {
         "label": "Assignment Portal",
         "open_section_btns": (
-            re.compile(r"^(?:add\s+submission|add\s+or\s+create|start\s+assignment|upload\s+submission)$", re.I),
+            re.compile(
+                r"^(?:add\s+submission|add\s+or\s+create|start\s+assignment|upload\s+submission)$",
+                re.I,
+            ),
         ),
-        "add_trigger_re": re.compile(r"^(?:add\s+or\s+create|add\s+file|upload\s+file|attach\s+file|choose\s+file)$", re.I),
+        "add_trigger_re": re.compile(
+            r"^(?:add\s+or\s+create|add\s+file|upload\s+file|attach\s+file|choose\s+file)$",
+            re.I,
+        ),
         "file_option_re": re.compile(r"^(?:file|upload\s+a?\s*file)$", re.I),
         "tab_first_re": re.compile(r"^(?:upload|upload\s+a\s+file)$", re.I),
-        "browse_btn_re": re.compile(r"^(?:browse|choose\s+file|select\s+file|upload)$", re.I),
-        "save_after_upload_re": re.compile(r"^(?:upload\s+this\s+file|save\s+changes)$", re.I),
-        "submit_btn_re": re.compile(r"^(?:turn\s+in|submit\s+assignment|hand\s+in|submit)$", re.I),
-        "confirm_btn_re": re.compile(r"^(?:turn\s+in|confirm|continue|submit|yes)$", re.I),
+        "browse_btn_re": re.compile(
+            r"^(?:browse|choose\s+file|select\s+file|upload)$", re.I
+        ),
+        "save_after_upload_re": re.compile(
+            r"^(?:upload\s+this\s+file|save\s+changes)$", re.I
+        ),
+        "submit_btn_re": re.compile(
+            r"^(?:turn\s+in|submit\s+assignment|hand\s+in|submit)$", re.I
+        ),
+        "confirm_btn_re": re.compile(
+            r"^(?:turn\s+in|confirm|continue|submit|yes)$", re.I
+        ),
         "submitted_re": _SUBMITTED_STATE_RE,
     },
 }
@@ -116,7 +152,21 @@ def _norm_tokens(s: str) -> set[str]:
     return {
         w
         for w in re.findall(r"[a-z0-9]{2,}", (s or "").lower())
-        if w not in {"the", "and", "for", "with", "classroom", "google", "chrome", "edge", "assignment", "course", "lab", "task"}
+        if w
+        not in {
+            "the",
+            "and",
+            "for",
+            "with",
+            "classroom",
+            "google",
+            "chrome",
+            "edge",
+            "assignment",
+            "course",
+            "lab",
+            "task",
+        }
     }
 
 
@@ -141,13 +191,26 @@ def detect_lms_platform(
         and (
             "add or create" in v_low
             or "your work" in v_low
-            or any("add or create" in _clean_text(c.get("name") or "").lower() for c in ctrl_list)
+            or any(
+                "add or create" in _clean_text(c.get("name") or "").lower()
+                for c in ctrl_list
+            )
         )
     ):
         platform = "google_classroom"
-    elif "mod/assign" in u_low or "moodle" in t_low or "moodle" in v_low or "submitted for grading" in v_low or "add submission" in v_low:
+    elif (
+        "mod/assign" in u_low
+        or "moodle" in t_low
+        or "moodle" in v_low
+        or "submitted for grading" in v_low
+        or "add submission" in v_low
+    ):
         platform = "moodle"
-    elif "instructure.com" in u_low or ("/courses/" in u_low and "/assignments/" in u_low) or "canvas" in t_low:
+    elif (
+        "instructure.com" in u_low
+        or ("/courses/" in u_low and "/assignments/" in u_low)
+        or "canvas" in t_low
+    ):
         platform = "canvas"
     else:
         platform = "generic_lms"
@@ -166,8 +229,22 @@ def detect_lms_platform(
         for c in ctrl_list:
             cname = _clean_text(c.get("name") or "")
             c_url = str(c.get("url") or "").lower()
-            if cname and "/c/" in c_url and "/a/" not in c_url and len(cname) > 4 and "classroom" not in cname.lower():
-                if not cname.lower().startswith(("assignment", "material", "open ", "class options", "topic options")):
+            if (
+                cname
+                and "/c/" in c_url
+                and "/a/" not in c_url
+                and len(cname) > 4
+                and "classroom" not in cname.lower()
+            ):
+                if not cname.lower().startswith(
+                    (
+                        "assignment",
+                        "material",
+                        "open ",
+                        "class options",
+                        "topic options",
+                    )
+                ):
                     course = cname
                     break
         if not course:
@@ -175,38 +252,67 @@ def detect_lms_platform(
                 cname = _clean_text(c.get("name") or "")
                 if (
                     cname
-                    and re.match(r"^(?:[0-9]{2,4}[a-z]{1,6}|[a-z]{2,6}[0-9]{2,4})[0-9a-z]*-", cname, re.I)
+                    and re.match(
+                        r"^(?:[0-9]{2,4}[a-z]{1,6}|[a-z]{2,6}[0-9]{2,4})[0-9a-z]*-",
+                        cname,
+                        re.I,
+                    )
                     and "assignment" not in cname.lower()
                     and not re.search(r"-(main|master)$", cname, re.I)
                 ):
                     course = cname
                     break
         if not course:
-            lines = [ln.strip() for ln in (visible_text or "").splitlines() if ln.strip()]
+            lines = [
+                ln.strip() for ln in (visible_text or "").splitlines() if ln.strip()
+            ]
             for ln in lines[:8]:
                 if (
-                    re.match(r"^(?:[0-9]{2,4}[a-z]{1,6}|[a-z]{2,6}[0-9]{2,4})[0-9a-z]*-", ln, re.I)
+                    re.match(
+                        r"^(?:[0-9]{2,4}[a-z]{1,6}|[a-z]{2,6}[0-9]{2,4})[0-9a-z]*-",
+                        ln,
+                        re.I,
+                    )
                     and "assignment" not in ln.lower()
                     and not re.search(r"-(main|master)$", ln, re.I)
                 ):
                     course = ln
                     break
     else:
-        m_c = re.search(r"(?:course|subject)\s*[:\-]\s*([^\n|]{3,80})", visible_text or "", re.I)
+        m_c = re.search(
+            r"(?:course|subject)\s*[:\-]\s*([^\n|]{3,80})", visible_text or "", re.I
+        )
         if m_c:
             course = _clean_text(m_c.group(1))
         elif " - " in (title or ""):
-            parts = [p.strip() for p in title.split(" - ") if p.strip() and "chrome" not in p.lower() and "edge" not in p.lower()]
+            parts = [
+                p.strip()
+                for p in title.split(" - ")
+                if p.strip() and "chrome" not in p.lower() and "edge" not in p.lower()
+            ]
             if len(parts) >= 2:
                 course = parts[1]
 
     # Extract assignment title
     assignment = ""
-    clean_title = re.sub(r"\s*-\s*(?:Classroom\s*-\s*)?(?:Google Chrome|Microsoft Edge)\s*$", "", title or "", flags=re.I).strip()
-    if clean_title and clean_title.lower() not in {"classroom", "stream", "classwork", "to-do", "home"}:
+    clean_title = re.sub(
+        r"\s*-\s*(?:Classroom\s*-\s*)?(?:Google Chrome|Microsoft Edge)\s*$",
+        "",
+        title or "",
+        flags=re.I,
+    ).strip()
+    if clean_title and clean_title.lower() not in {
+        "classroom",
+        "stream",
+        "classwork",
+        "to-do",
+        "home",
+    }:
         assignment = clean_title.split(" - ")[0].strip()
     if not assignment:
-        m_a = re.search(r"(?:assignment)\s*[:\-]\s*([^\n]{3,90})", visible_text or "", re.I)
+        m_a = re.search(
+            r"(?:assignment)\s*[:\-]\s*([^\n]{3,90})", visible_text or "", re.I
+        )
         if m_a:
             assignment = _clean_text(m_a.group(1))
 
@@ -217,9 +323,9 @@ def detect_lms_platform(
         idx_yw = v_low.find("your work")
         work_region_text = (visible_text or "")[idx_yw:]
     elif "file submissions" in v_low:
-        work_region_text = (visible_text or "")[v_low.find("file submissions"):]
+        work_region_text = (visible_text or "")[v_low.find("file submissions") :]
     elif "uploaded file" in v_low:
-        work_region_text = (visible_text or "")[v_low.find("uploaded file"):]
+        work_region_text = (visible_text or "")[v_low.find("uploaded file") :]
 
     for m_f in _ATTACHMENT_EXT_RE.findall(work_region_text):
         fname = _clean_text(m_f)
@@ -241,7 +347,9 @@ def detect_lms_platform(
         profile["submit_btn_re"].match(_clean_text(c.get("name") or ""))
         for c in ctrl_list
     )
-    if profile["submitted_re"].search(status_haystack) and not _NOT_SUBMITTED_RE.search(status_haystack):
+    if profile["submitted_re"].search(status_haystack) and not _NOT_SUBMITTED_RE.search(
+        status_haystack
+    ):
         sub_status = "submitted"
     elif has_submit_btn and attachments:
         sub_status = "ready_to_submit"
@@ -252,10 +360,44 @@ def detect_lms_platform(
 
     is_assignment_page = (
         ("/a/" in u_low and "/details" in u_low)
-        or (platform == "google_classroom" and ("your work" in v_low or any("add or create" in _clean_text(c.get("name") or "").lower() for c in ctrl_list)))
-        or (platform == "moodle" and ("submission status" in v_low or "add submission" in v_low or "edit submission" in v_low or "file submissions" in v_low))
-        or (platform == "canvas" and ("submit assignment" in v_low or "start assignment" in v_low or "file upload" in v_low))
-        or (platform == "generic_lms" and any(re.search(r"add or create|add submission|choose file|upload.*file|turn in|submit assignment", _clean_text(c.get("name") or ""), re.I) for c in ctrl_list))
+        or (
+            platform == "google_classroom"
+            and (
+                "your work" in v_low
+                or any(
+                    "add or create" in _clean_text(c.get("name") or "").lower()
+                    for c in ctrl_list
+                )
+            )
+        )
+        or (
+            platform == "moodle"
+            and (
+                "submission status" in v_low
+                or "add submission" in v_low
+                or "edit submission" in v_low
+                or "file submissions" in v_low
+            )
+        )
+        or (
+            platform == "canvas"
+            and (
+                "submit assignment" in v_low
+                or "start assignment" in v_low
+                or "file upload" in v_low
+            )
+        )
+        or (
+            platform == "generic_lms"
+            and any(
+                re.search(
+                    r"add or create|add submission|choose file|upload.*file|turn in|submit assignment",
+                    _clean_text(c.get("name") or ""),
+                    re.I,
+                )
+                for c in ctrl_list
+            )
+        )
     )
 
     return {
@@ -271,7 +413,11 @@ def detect_lms_platform(
         "status": sub_status,
         "has_submit_button": has_submit_btn,
         "upload_in_progress": bool(_UPLOAD_PROGRESS_RE.search(visible_text or "")),
-        "upload_error": (_UPLOAD_ERROR_RE.search(visible_text or "").group(0) if _UPLOAD_ERROR_RE.search(visible_text or "") else ""),
+        "upload_error": (
+            _UPLOAD_ERROR_RE.search(visible_text or "").group(0)
+            if _UPLOAD_ERROR_RE.search(visible_text or "")
+            else ""
+        ),
     }
 
 
@@ -287,13 +433,19 @@ def validate_destination_and_file(
     """Validate verified file readiness, session state, assignment destination, and duplicate guard."""
     p = Path(str(file_path or "").strip())
     if not str(file_path or "").strip() or not p.is_file() or p.stat().st_size <= 0:
-        return False, f"Upload failed: file '{file_path}' does not exist or is empty on disk."
+        return (
+            False,
+            f"Upload failed: file '{file_path}' does not exist or is empty on disk.",
+        )
 
     if not ctx.get("last_doc_verified") and str(ctx.get("last_file") or "") != str(p):
         # Allow explicitly requested verified paths only if verified or matching last_file
         pass
     if ctx.get("last_file") and not ctx.get("last_doc_verified"):
-        return False, "Upload blocked: generated document has not passed Quality Control verification yet. Regenerate with study_create_document first."
+        return (
+            False,
+            "Upload blocked: generated document has not passed Quality Control verification yet. Regenerate with study_create_document first.",
+        )
 
     if state.get("auth_required"):
         return False, (
@@ -343,7 +495,9 @@ def validate_destination_and_file(
     return True, ""
 
 
-def _find_control(controls: list[dict[str, Any]], pattern: re.Pattern[str] | None) -> dict[str, Any] | None:
+def _find_control(
+    controls: list[dict[str, Any]], pattern: re.Pattern[str] | None
+) -> dict[str, Any] | None:
     if pattern is None:
         return None
     for c in controls:
@@ -359,7 +513,9 @@ def _windows_open_dialog(browser_app: str) -> dict[str, Any] | None:
     for w in vision_control.list_windows():
         title = _clean_text(w.get("title") or "").lower()
         app_l = (w.get("app") or "").lower()
-        if title in {"open", "open file", "file upload", "choose file to upload"} and (not browser_app or app_l == browser_app or True):
+        if title in {"open", "open file", "file upload", "choose file to upload"} and (
+            not browser_app or app_l == browser_app or True
+        ):
             return w
     return None
 
@@ -367,6 +523,7 @@ def _windows_open_dialog(browser_app: str) -> dict[str, Any] | None:
 def _fill_windows_open_dialog(dlg_hwnd: int, file_path: Path) -> tuple[bool, str]:
     """Use UIA inside the Windows File Open dialog to set the path accurately and submit."""
     import uiautomation as auto
+
     from ultron.server import desktop_control
 
     desktop_control.focus(dlg_hwnd)
@@ -384,7 +541,10 @@ def _fill_windows_open_dialog(dlg_hwnd: int, file_path: Path) -> tuple[bool, str
                 cname = _clean_text(getattr(c, "Name", "") or "")
                 if ctype == "EditControl" and "file name" in cname.lower():
                     edit_ctrl = c
-                elif ctype in {"SplitButtonControl", "ButtonControl"} and cname.lower().replace("&", "") in {"open", "select", "choose"}:
+                elif ctype in {
+                    "SplitButtonControl",
+                    "ButtonControl",
+                } and cname.lower().replace("&", "") in {"open", "select", "choose"}:
                     r_b = getattr(c, "BoundingRectangle", None)
                     w_b = (r_b.right - r_b.left) if r_b else 0
                     # Skip 19px ComboBox dropdown arrows named 'Open'; pick the real action button (SplitButton or width >= 45)
@@ -397,7 +557,9 @@ def _fill_windows_open_dialog(dlg_hwnd: int, file_path: Path) -> tuple[bool, str
         try:
             rect = edit_ctrl.BoundingRectangle
             if rect and rect.right > rect.left:
-                desktop_control.click_at((rect.left + rect.right) // 2, (rect.top + rect.bottom) // 2)
+                desktop_control.click_at(
+                    (rect.left + rect.right) // 2, (rect.top + rect.bottom) // 2
+                )
                 time.sleep(0.12)
         except Exception:
             pass
@@ -414,7 +576,9 @@ def _fill_windows_open_dialog(dlg_hwnd: int, file_path: Path) -> tuple[bool, str
     time.sleep(0.15)
     if open_btn is not None and open_rect and open_rect.right > open_rect.left:
         # Click left/center body of SplitButton (avoid split-arrow edge at right 18px)
-        click_x = open_rect.left + min(45, max(16, (open_rect.right - open_rect.left) // 3))
+        click_x = open_rect.left + min(
+            45, max(16, (open_rect.right - open_rect.left) // 3)
+        )
         click_y = (open_rect.top + open_rect.bottom) // 2
         desktop_control.click_at(click_x, click_y)
     else:
@@ -429,7 +593,10 @@ def _fill_windows_open_dialog(dlg_hwnd: int, file_path: Path) -> tuple[bool, str
     # Dismiss stuck dialog cleanly so browser does not stay blocked
     desktop_control.press("escape")
     time.sleep(0.2)
-    return False, f"Windows file dialog did not close after entering '{file_path.name}'."
+    return (
+        False,
+        f"Windows file dialog did not close after entering '{file_path.name}'.",
+    )
 
 
 def upload_to_lms(
@@ -456,7 +623,8 @@ def upload_to_lms(
         state,
         str(target_path),
         expected_course=expected_course or str(ctx.get("last_upload_course") or ""),
-        expected_assignment=expected_assignment or str(ctx.get("last_upload_assignment") or ""),
+        expected_assignment=expected_assignment
+        or str(ctx.get("last_upload_assignment") or ""),
         allow_duplicate=allow_duplicate,
     )
     if not ok:
@@ -545,11 +713,15 @@ def upload_to_lms(
         if state.get("auth_required"):
             return "AUTH_REQUIRED: Login session expired while uploading. Please sign in and retry."
         if state.get("upload_error"):
-            return f"Upload failed on {state['platform_label']}: {state['upload_error']}"
+            return (
+                f"Upload failed on {state['platform_label']}: {state['upload_error']}"
+            )
 
         # Moodle / portals requiring explicit "Upload this file" / "Save changes" after file selection
         if profile.get("save_after_upload_re") and not post_saved_once:
-            sv_btn = _find_control(state.get("_controls") or [], profile["save_after_upload_re"])
+            sv_btn = _find_control(
+                state.get("_controls") or [], profile["save_after_upload_re"]
+            )
             if sv_btn is not None:
                 desktop_control.click_at(int(sv_btn["x"]), int(sv_btn["y"]))
                 post_saved_once = True
@@ -560,7 +732,11 @@ def upload_to_lms(
             continue
 
         matched_att = next(
-            (a for a in (state.get("attachments") or []) if fname_low == a.lower() or stem_low in a.lower()),
+            (
+                a
+                for a in (state.get("attachments") or [])
+                if fname_low == a.lower() or stem_low in a.lower()
+            ),
             "",
         )
         vtxt_low = str(state.get("_visible_text") or "").lower()
@@ -574,7 +750,12 @@ def upload_to_lms(
                 last_upload_assignment=state.get("assignment") or expected_assignment,
             )
             course_disp = state.get("course") or expected_course or "Active course"
-            assign_disp = state.get("assignment") or expected_assignment or state.get("title") or "Assignment"
+            assign_disp = (
+                state.get("assignment")
+                or expected_assignment
+                or state.get("title")
+                or "Assignment"
+            )
             return (
                 f"Uploaded and verified '{matched_att or target_path.name}' in {state['platform_label']} ({b_label}). "
                 f"Destination Course: {course_disp} | Assignment: {assign_disp} | Attached File: {target_path.name}. "
@@ -601,21 +782,35 @@ def prepare_submission_confirmation(
     ctx = task_context.get_context(conv_id)
     state = read_state_fn()
     if state.get("auth_required"):
-        return False, "AUTH_REQUIRED: Please sign in or choose your account in the browser before submitting."
+        return (
+            False,
+            "AUTH_REQUIRED: Please sign in or choose your account in the browser before submitting.",
+        )
     if not state.get("is_assignment_page"):
         return False, (
             f"Submission blocked: browser is not on the assignment submission page "
             f"(current page: '{state.get('title') or state.get('url')}')."
         )
     if state.get("status") == "submitted":
-        return False, f"This assignment is already marked as submitted ({state.get('assignment') or state.get('title')})."
+        return (
+            False,
+            f"This assignment is already marked as submitted ({state.get('assignment') or state.get('title')}).",
+        )
 
-    fname_want = Path(expected_file or str(ctx.get("last_uploaded_file") or ctx.get("last_file") or "")).name
+    fname_want = Path(
+        expected_file
+        or str(ctx.get("last_uploaded_file") or ctx.get("last_file") or "")
+    ).name
     attachments = state.get("attachments") or []
     attached_match = ""
     if fname_want:
         attached_match = next(
-            (a for a in attachments if fname_want.lower() == a.lower() or Path(fname_want).stem.lower() in a.lower()),
+            (
+                a
+                for a in attachments
+                if fname_want.lower() == a.lower()
+                or Path(fname_want).stem.lower() in a.lower()
+            ),
             "",
         )
     elif attachments:
@@ -636,8 +831,15 @@ def prepare_submission_confirmation(
             f"Submission blocked: no Turn in / Submit button found on '{state.get('assignment') or state.get('title')}'."
         )
 
-    course_disp = state.get("course") or ctx.get("last_upload_course") or "Current Course"
-    assign_disp = state.get("assignment") or ctx.get("last_upload_assignment") or state.get("title") or "Assignment"
+    course_disp = (
+        state.get("course") or ctx.get("last_upload_course") or "Current Course"
+    )
+    assign_disp = (
+        state.get("assignment")
+        or ctx.get("last_upload_assignment")
+        or state.get("title")
+        or "Assignment"
+    )
     b_label = "Chrome" if bname == "chrome" else "Microsoft Edge"
     say = (
         f"Ready to submit on {state['platform_label']} ({b_label}):\n"
@@ -686,7 +888,9 @@ def execute_lms_submission(
     if state.get("status") == "submitted":
         return f"Confirmed: '{state.get('assignment') or args.get('assignment') or 'Assignment'}' is already submitted."
 
-    profile = _LMS_PROFILES.get(platform_hint or state["platform"], _LMS_PROFILES["generic_lms"])
+    profile = _LMS_PROFILES.get(
+        platform_hint or state["platform"], _LMS_PROFILES["generic_lms"]
+    )
     if x <= 0 or y <= 0:
         btn = _find_control(state.get("_controls") or [], profile["submit_btn_re"])
         if btn is not None:
@@ -703,8 +907,13 @@ def execute_lms_submission(
     while time.monotonic() < dlg_deadline:
         time.sleep(0.6)
         post = read_state_fn()
-        if profile["submitted_re"].search(str(post.get("_visible_text") or "")) and not _NOT_SUBMITTED_RE.search(str(post.get("_visible_text") or "")):
-            task_context.update_context(conv_id, current_task=f"Submitted {args.get('assignment') or post.get('assignment')}")
+        if profile["submitted_re"].search(
+            str(post.get("_visible_text") or "")
+        ) and not _NOT_SUBMITTED_RE.search(str(post.get("_visible_text") or "")):
+            task_context.update_context(
+                conv_id,
+                current_task=f"Submitted {args.get('assignment') or post.get('assignment')}",
+            )
             return (
                 f"Submitted and verified on {post['platform_label']}: "
                 f"Course='{args.get('course') or post.get('course')}', "
@@ -712,10 +921,22 @@ def execute_lms_submission(
             )
         # Look for modal confirmation button distinct from Cancel (or same label inside modal)
         v_low = str(post.get("_visible_text") or "").lower()
-        has_modal_hint = any(k in v_low for k in ("turn in your work", "confirm submission", "are you sure", "one attachment will be submitted", "attachment will be submitted", "submit your assignment", "cancel"))
+        has_modal_hint = any(
+            k in v_low
+            for k in (
+                "turn in your work",
+                "confirm submission",
+                "are you sure",
+                "one attachment will be submitted",
+                "attachment will be submitted",
+                "submit your assignment",
+                "cancel",
+            )
+        )
         if has_modal_hint and not modal_clicked:
             cands = [
-                c for c in (post.get("_controls") or [])
+                c
+                for c in (post.get("_controls") or [])
                 if c.get("enabled", True)
                 and profile["confirm_btn_re"].match(_clean_text(c.get("name") or ""))
             ]

@@ -17,9 +17,7 @@ Safety (OWASP LLM01/LLM06, memory poisoning):
 
 from __future__ import annotations
 
-import base64
 import ctypes
-import io
 import logging
 import os
 import re
@@ -594,7 +592,11 @@ def _open_path_visible(path_str: str) -> str:
         return f"File not found: {p}."
     if not desktop_bridge.session_environment()["is_interactive_default"]:
         handled, remote = desktop_bridge.maybe_forward(
-            "assistant_tools", "open_file", {"path": str(p)}, f"open {p.name}", op="execute"
+            "assistant_tools",
+            "open_file",
+            {"path": str(p)},
+            f"open {p.name}",
+            op="execute",
         )
         if handled:
             return str(remote)
@@ -621,10 +623,15 @@ def _open_path_visible(path_str: str) -> str:
             wins = vision_control.list_windows()
             matched = next(
                 (
-                    w for w in wins
+                    w
+                    for w in wins
                     if stem_l in str(w.get("title") or "").lower()
                     or name_l in str(w.get("title") or "").lower()
-                    or (int(w["hwnd"]) not in before_hwnds and int(w["hwnd"]) > 0 and str(w.get("title") or "").strip())
+                    or (
+                        int(w["hwnd"]) not in before_hwnds
+                        and int(w["hwnd"]) > 0
+                        and str(w.get("title") or "").strip()
+                    )
                 ),
                 None,
             )
@@ -640,7 +647,9 @@ def _open_path_visible(path_str: str) -> str:
                     desktop_control.focus(hwnd)
                     ver2 = desktop_bridge.verify_window(hwnd)
                     if ver2.get("visible") and ver2.get("same_console_session"):
-                        return f"Opened {p.name} visibly ({ver2.get('title') or p.name})."
+                        return (
+                            f"Opened {p.name} visibly ({ver2.get('title') or p.name})."
+                        )
     except Exception:
         pass
     return f"Opened {p.name}."
@@ -852,8 +861,16 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
         )
 
     if name == "find_files":
-        q_name = str(args.get("name") or args.get("pattern") or args.get("filename") or args.get("query") or "").strip()
-        q_folder = str(args.get("folder") or args.get("location") or args.get("path") or "").strip()
+        q_name = str(
+            args.get("name")
+            or args.get("pattern")
+            or args.get("filename")
+            or args.get("query")
+            or ""
+        ).strip()
+        q_folder = str(
+            args.get("folder") or args.get("location") or args.get("path") or ""
+        ).strip()
         if q_folder and ("\\" in q_folder or "/" in q_folder):
             q_folder = Path(q_folder).name
         found = find_files(
@@ -882,7 +899,9 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
         if name == "open_file" and raw_path:
             p = Path(raw_path)
             if not p.is_file():
-                p = next((f for f in _LAST_FILES if f.name.lower() == raw_path.lower()), p)
+                p = next(
+                    (f for f in _LAST_FILES if f.name.lower() == raw_path.lower()), p
+                )
             if not p.is_file():
                 return f"File not found: {raw_path}."
             if p.suffix.lower() in _RISKY_EXT:
@@ -932,9 +951,14 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
             if not cand.is_relative_to(target_dir.resolve()) or not cand.is_dir():
                 return f"Subfolder {sub} not found in {target_dir.name}."
             target_dir = cand
-        dirs = sorted(d.name for d in target_dir.iterdir() if d.is_dir() and not d.name.startswith("."))[:15]
+        dirs = sorted(
+            d.name
+            for d in target_dir.iterdir()
+            if d.is_dir() and not d.name.startswith(".")
+        )[:15]
         files = [
-            f for f in target_dir.iterdir()
+            f
+            for f in target_dir.iterdir()
             if f.is_file() and not _SECRET_FILE.search(f.name)
         ]
         files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
@@ -944,7 +968,9 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
             {
                 "path": _show(target_dir),
                 "folders": dirs,
-                "files": [{"number": i + 1, "name": f.name} for i, f in enumerate(files[:10])],
+                "files": [
+                    {"number": i + 1, "name": f.name} for i, f in enumerate(files[:10])
+                ],
             },
         )
 
@@ -976,7 +1002,11 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
             if not any(dest.is_relative_to(r.resolve()) for r in _roots("")):
                 return f"Blocked: file location must be inside {', '.join(_FOLDERS)}."
         else:
-            folder = str(args.get("folder") or (Path(raw_path).parent.name if raw_path else "") or "Desktop").strip()
+            folder = str(
+                args.get("folder")
+                or (Path(raw_path).parent.name if raw_path else "")
+                or "Desktop"
+            ).strip()
             roots = _roots(folder)
             if not roots:
                 return f"Please specify a filename and folder in {', '.join(_FOLDERS)}."
@@ -1009,7 +1039,10 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
                 p = hits[0] if hits else None
         if p is None or not p.is_file():
             return f"I couldn't find document '{raw}'."
-        if _SECRET_FILE.search(p.name) or not any(p.resolve().is_relative_to(r.resolve()) or p.resolve() == r.resolve() for r in _roots("")):
+        if _SECRET_FILE.search(p.name) or not any(
+            p.resolve().is_relative_to(r.resolve()) or p.resolve() == r.resolve()
+            for r in _roots("")
+        ):
             return f"Access denied for {p.name}."
         ext = p.suffix.lower()
         if ext == ".pdf":
@@ -1017,7 +1050,9 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
                 from pypdf import PdfReader
 
                 reader = PdfReader(str(p))
-                text = "\n".join((pg.extract_text() or "") for pg in reader.pages[:8]).strip()
+                text = "\n".join(
+                    (pg.extract_text() or "") for pg in reader.pages[:8]
+                ).strip()
             except Exception as exc:
                 return f"Could not read PDF {p.name}: {exc}"
         elif ext == ".docx":
@@ -1051,7 +1086,19 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
                 text = "\n".join(parts).strip()[:8000]
             except Exception as exc:
                 return f"Could not read PPTX {p.name}: {exc}"
-        elif ext in {".txt", ".md", ".csv", ".json", ".log", ".py", ".yaml", ".yml", ".toml", ".ini", ".html"}:
+        elif ext in {
+            ".txt",
+            ".md",
+            ".csv",
+            ".json",
+            ".log",
+            ".py",
+            ".yaml",
+            ".yml",
+            ".toml",
+            ".ini",
+            ".html",
+        }:
             text = p.read_text(encoding="utf-8", errors="replace")[:8000]
         else:
             return f"Unsupported document format {ext} for reading."
@@ -1059,7 +1106,9 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
         body = "\n".join(lines).strip()
         if looks_secret(body):
             return f"{p.name} appears to contain sensitive secrets, so I won't read it aloud."
-        return _untrusted(f"document {p.name}", {"file": p.name, "content": body[:3500]})
+        return _untrusted(
+            f"document {p.name}", {"file": p.name, "content": body[:3500]}
+        )
 
     if name == "organize_folder":
         folder = str(args.get("folder") or "Downloads").strip()
@@ -1068,18 +1117,45 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
             return f"Folder not found. Try {', '.join(_FOLDERS)}."
         base = roots[0].resolve()
         cat_map = {
-            "Documents": {".pdf", ".docx", ".doc", ".txt", ".md", ".rtf", ".pptx", ".ppt", ".xlsx", ".xls", ".csv"},
+            "Documents": {
+                ".pdf",
+                ".docx",
+                ".doc",
+                ".txt",
+                ".md",
+                ".rtf",
+                ".pptx",
+                ".ppt",
+                ".xlsx",
+                ".xls",
+                ".csv",
+            },
             "Images": {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg"},
             "Videos": {".mp4", ".mkv", ".mov", ".avi", ".webm"},
             "Audio": {".mp3", ".wav", ".m4a", ".flac", ".ogg"},
-            "Code": {".py", ".js", ".ts", ".json", ".html", ".css", ".yml", ".yaml", ".toml", ".sql"},
+            "Code": {
+                ".py",
+                ".js",
+                ".ts",
+                ".json",
+                ".html",
+                ".css",
+                ".yml",
+                ".yaml",
+                ".toml",
+                ".sql",
+            },
             "Archives": {".zip", ".rar", ".7z", ".tar", ".gz"},
             "Installers": {".exe", ".msi", ".msix"},
         }
         moves: list[dict[str, str]] = []
         counts: dict[str, int] = {}
         for item in sorted(base.iterdir(), key=lambda x: x.name.lower()):
-            if not item.is_file() or _SECRET_FILE.search(item.name) or item.name.startswith("."):
+            if (
+                not item.is_file()
+                or _SECRET_FILE.search(item.name)
+                or item.name.startswith(".")
+            ):
                 continue
             ext = item.suffix.lower()
             cat = next((c for c, exts in cat_map.items() if ext in exts), "Other")
@@ -1171,13 +1247,18 @@ def execute(action: str, args: dict[str, Any]) -> str:
         return f"Deleted {target.name}."
     if action == "organize_folder":
         base = Path(args["base"]).resolve()
-        if not any(base.is_relative_to(r.resolve()) or base == r.resolve() for r in _roots("")):
+        if not any(
+            base.is_relative_to(r.resolve()) or base == r.resolve() for r in _roots("")
+        ):
             return "Blocked: folder must be inside user folders."
         moved = 0
         skipped = 0
         for mv in args.get("moves") or []:
             src = Path(mv["src"]).resolve()
-            cat = re.sub(r'[<>:"/\\|?*]', "", str(mv.get("category") or "Other")).strip() or "Other"
+            cat = (
+                re.sub(r'[<>:"/\\|?*]', "", str(mv.get("category") or "Other")).strip()
+                or "Other"
+            )
             dest_dir = (base / cat).resolve()
             dest = (dest_dir / src.name).resolve()
             if (
@@ -1192,7 +1273,9 @@ def execute(action: str, args: dict[str, Any]) -> str:
             dest_dir.mkdir(parents=True, exist_ok=True)
             shutil.move(str(src), str(dest))
             moved += 1
-        return f"Organized {moved} file(s) into subfolders in {base.name}." + (f" Skipped {skipped} existing/protected." if skipped else "")
+        return f"Organized {moved} file(s) into subfolders in {base.name}." + (
+            f" Skipped {skipped} existing/protected." if skipped else ""
+        )
     if action == "power":
         cmd = {
             "sleep": ["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"],

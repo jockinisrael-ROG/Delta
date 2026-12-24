@@ -37,7 +37,9 @@ LOCAL_URL = (
 VISION_MODEL = os.environ.get("ULTRON_VISION_MODEL", "qwen3.5:2b")
 
 _VISION_LOCK = threading.Lock()
-_VISION_ENABLED = os.environ.get("ULTRON_DISABLE_SCREEN_VISION", "").strip().lower() not in (
+_VISION_ENABLED = os.environ.get(
+    "ULTRON_DISABLE_SCREEN_VISION", ""
+).strip().lower() not in (
     "1",
     "true",
     "yes",
@@ -66,7 +68,10 @@ TOOLS = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "target": {"type": "string", "description": "Button, label, or text to locate"},
+                    "target": {
+                        "type": "string",
+                        "description": "Button, label, or text to locate",
+                    },
                     "mode": {
                         "type": "string",
                         "enum": ["active_window", "active_monitor", "all_monitors"],
@@ -87,10 +92,22 @@ TOOLS = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "app": {"type": "string", "description": "Optional target app name; empty = foreground window"},
-                    "element_type": {"type": "string", "description": "Optional filter: button, link, edit, tab, menu"},
-                    "query": {"type": "string", "description": "Optional text/label filter"},
-                    "mode": {"type": "string", "enum": ["active_window", "active_monitor", "all_monitors"]},
+                    "app": {
+                        "type": "string",
+                        "description": "Optional target app name; empty = foreground window",
+                    },
+                    "element_type": {
+                        "type": "string",
+                        "description": "Optional filter: button, link, edit, tab, menu",
+                    },
+                    "query": {
+                        "type": "string",
+                        "description": "Optional text/label filter",
+                    },
+                    "mode": {
+                        "type": "string",
+                        "enum": ["active_window", "active_monitor", "all_monitors"],
+                    },
                 },
             },
         },
@@ -174,7 +191,10 @@ def _window_bbox(hwnd: int) -> tuple[int, int, int, int] | None:
     try:
         dwmapi = ctypes.windll.dwmapi
         hr = dwmapi.DwmGetWindowAttribute(
-            hwnd, 9, ctypes.byref(rect), ctypes.sizeof(rect)  # DWMWA_EXTENDED_FRAME_BOUNDS
+            hwnd,
+            9,
+            ctypes.byref(rect),
+            ctypes.sizeof(rect),  # DWMWA_EXTENDED_FRAME_BOUNDS
         )
         if hr == 0 and rect.right > rect.left and rect.bottom > rect.top:
             return (rect.left, rect.top, rect.right, rect.bottom)
@@ -342,15 +362,17 @@ def list_windows() -> list[dict[str, Any]]:
         buf = ctypes.create_unicode_buffer(n + 1)
         user32.GetWindowTextW(hwnd, buf, n + 1)
         title = buf.value.strip()
-        if not title or title in {"Program Manager", "Windows Input Experience"} or "nvidia geforce overlay" in title.lower():
+        if (
+            not title
+            or title in {"Program Manager", "Windows Input Experience"}
+            or "nvidia geforce overlay" in title.lower()
+        ):
             return True
         pid = w.DWORD()
         user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
         if pid.value not in exes:
             try:
-                exes[pid.value] = (
-                    psutil.Process(pid.value).name().removesuffix(".exe")
-                )
+                exes[pid.value] = psutil.Process(pid.value).name().removesuffix(".exe")
             except psutil.Error:
                 exes[pid.value] = ""
         exe = exes[pid.value]
@@ -381,6 +403,7 @@ def list_windows() -> list[dict[str, Any]]:
 def active_app_info() -> dict[str, Any]:
     """Return friendly name + window title of the foreground application."""
     import psutil
+
     from ultron.server.app_tracker import _NAMES
 
     user32 = ctypes.windll.user32
@@ -400,10 +423,18 @@ def active_app_info() -> dict[str, Any]:
         pass
     friendly = _NAMES.get(exe.lower(), exe.replace("_", " ").title() if exe else "")
     title_val = buf.value[:120]
-    if "nvidia geforce overlay" in title_val.lower() or "nvidia overlay" in title_val.lower():
+    if (
+        "nvidia geforce overlay" in title_val.lower()
+        or "nvidia overlay" in title_val.lower()
+    ):
         real = next((w for w in list_windows() if w.get("state") != "minimized"), None)
         if real:
-            return {"app": real.get("app", ""), "exe": real.get("app", ""), "title": real.get("title", ""), "hwnd": real["hwnd"]}
+            return {
+                "app": real.get("app", ""),
+                "exe": real.get("app", ""),
+                "title": real.get("title", ""),
+                "hwnd": real["hwnd"],
+            }
     return {"app": friendly, "exe": exe, "title": title_val, "hwnd": int(hwnd)}
 
 
@@ -426,8 +457,7 @@ def _uia_summary(limit: int = 40, app: str = "") -> dict[str, Any]:
                 return {}
             els = desktop_control._elements(win, limit=limit)
             controls = [
-                {"name": e.name[:80], "type": e.type, "x": e.x, "y": e.y}
-                for e in els
+                {"name": e.name[:80], "type": e.type, "x": e.x, "y": e.y} for e in els
             ]
             return {"window": (win.Name or "")[:120], "controls": controls}
     except Exception as exc:
@@ -449,7 +479,13 @@ def observe_screen_elements(
     handled, remote = desktop_bridge.maybe_forward(
         "vision_control",
         "observe_screen",
-        {"app": app, "element_type": element_type, "query": query, "mode": mode, "limit": limit},
+        {
+            "app": app,
+            "element_type": element_type,
+            "query": query,
+            "mode": mode,
+            "limit": limit,
+        },
         "",
     )
     if handled and isinstance(remote, dict):
@@ -474,7 +510,14 @@ def observe_screen_elements(
         cname = str(c.get("name") or "").strip()
         clow = cname.lower()
         if "skip" not in want_query and (
-            clow in {"skip to main content", "skip navigation", "accessibility help", "accessibility feedback", "accessibility links"}
+            clow
+            in {
+                "skip to main content",
+                "skip navigation",
+                "accessibility help",
+                "accessibility feedback",
+                "accessibility links",
+            }
             or clow.startswith("skip to ")
         ):
             continue
@@ -516,7 +559,12 @@ def observe_screen_elements(
                         "text": txt[:80],
                         "x": cx,
                         "y": cy,
-                        "bbox": [int(ln["x"]), int(ln["y"]), int(ln["w"]), int(ln["h"])],
+                        "bbox": [
+                            int(ln["x"]),
+                            int(ln["y"]),
+                            int(ln["w"]),
+                            int(ln["h"]),
+                        ],
                         "source": "ocr",
                         "confidence": 0.78,
                     }
@@ -525,7 +573,7 @@ def observe_screen_elements(
             logger.debug("OCR element merge skipped: %s", exc)
 
     indexed: list[dict[str, Any]] = []
-    for idx, item in enumerate(merged[:max(1, limit)], 1):
+    for idx, item in enumerate(merged[: max(1, limit)], 1):
         indexed.append({"index": idx, "uid": f"el_{idx}", **item})
 
     return {
@@ -536,7 +584,10 @@ def observe_screen_elements(
     }
 
 
-def describe_image_file(image_path: str | Path, question: str = "Describe and extract key information from this image.") -> str:
+def describe_image_file(
+    image_path: str | Path,
+    question: str = "Describe and extract key information from this image.",
+) -> str:
     """Analyze a local image/diagram screenshot with local CLIP vision + WinRT OCR."""
     from PIL import Image
 
@@ -547,7 +598,9 @@ def describe_image_file(image_path: str | Path, question: str = "Describe and ex
         img = im.convert("RGB")
     ocr = extract_ocr(img)
     try:
-        return _vision_model_describe(img, question, ocr.get("text", ""), {"window": p.name, "controls": []})
+        return _vision_model_describe(
+            img, question, ocr.get("text", ""), {"window": p.name, "controls": []}
+        )
     except Exception as exc:
         logger.warning("Image file vision failed: %s", exc)
         return ocr.get("text", "") or f"Could not analyze image {p.name}: {exc}"
@@ -565,7 +618,11 @@ def find_on_screen(target: str, mode: str = "active_window") -> dict[str, Any]:
             return {"found": True, "source": "uia", **c}
 
     if not is_vision_enabled():
-        return {"found": False, "source": "uia", "error": "Screen vision is turned off."}
+        return {
+            "found": False,
+            "source": "uia",
+            "error": "Screen vision is turned off.",
+        }
 
     img, meta = capture_screen(mode=mode)
     ocr = extract_ocr(img, origin_x=meta["origin_x"], origin_y=meta["origin_y"])
@@ -580,10 +637,16 @@ def find_on_screen(target: str, mode: str = "active_window") -> dict[str, Any]:
                 "y": ln["y"] + ln["h"] // 2,
                 "bbox": ln,
             }
-    return {"found": False, "window": uia.get("window", ""), "ocr_preview": ocr.get("text", "")[:400]}
+    return {
+        "found": False,
+        "window": uia.get("window", ""),
+        "ocr_preview": ocr.get("text", "")[:400],
+    }
 
 
-def _vision_model_describe(img: Any, question: str, ocr_text: str, uia_info: dict[str, Any]) -> str:
+def _vision_model_describe(
+    img: Any, question: str, ocr_text: str, uia_info: dict[str, Any]
+) -> str:
     """Run local multimodal vision model on the captured frame plus crisp OCR/UIA hints."""
     copy_img = img.copy()
     copy_img.thumbnail((1280, 1280))
@@ -639,7 +702,9 @@ def analyze_screen(question: str, mode: str = "active_monitor") -> str:
         return str(remote)
 
     q = (question or "What is on my screen?").strip()
-    if re.search(r"\bwhat('?s| is) open\b|\bopen (apps|windows)\b|\blist windows\b", q, re.I):
+    if re.search(
+        r"\bwhat('?s| is) open\b|\bopen (apps|windows)\b|\blist windows\b", q, re.I
+    ):
         wins = list_windows()
         if not wins:
             return "I don't see any open application windows right now."
@@ -653,9 +718,13 @@ def analyze_screen(question: str, mode: str = "active_monitor") -> str:
 
     with _VISION_LOCK:
         # Pick tighter window capture automatically for window/error/button questions
-        if mode == "all_monitors" or re.search(r"\b(all monitors|all screens|both screens|every screen)\b", q, re.I):
+        if mode == "all_monitors" or re.search(
+            r"\b(all monitors|all screens|both screens|every screen)\b", q, re.I
+        ):
             cap_mode = "all_monitors"
-        elif re.search(r"\b(this window|this error|this dialog|explain this|button)\b", q, re.I):
+        elif re.search(
+            r"\b(this window|this error|this dialog|explain this|button)\b", q, re.I
+        ):
             cap_mode = "active_window"
         else:
             cap_mode = mode
@@ -665,9 +734,10 @@ def analyze_screen(question: str, mode: str = "active_monitor") -> str:
         except Exception as exc:
             logger.warning("Screen capture failed (%s): %s", cap_mode, exc)
             info = active_app_info()
-            return (
-                f"I couldn't capture the display right now ({exc}). "
-                + (f"Active window reported by Windows: {info['title'] or info['app']}." if info.get("title") or info.get("app") else "")
+            return f"I couldn't capture the display right now ({exc}). " + (
+                f"Active window reported by Windows: {info['title'] or info['app']}."
+                if info.get("title") or info.get("app")
+                else ""
             )
 
         uia_info = _uia_summary(limit=35)
@@ -675,8 +745,13 @@ def analyze_screen(question: str, mode: str = "active_monitor") -> str:
         ocr_text = ocr_res.get("text", "")
 
         # Fast path for crisp error-reading queries when OCR already captured exact lines
-        if re.search(r"\b(read|what('?s| is)|explain) (this |the )?error\b", q, re.I) and ocr_text:
-            err_lines = [ln for ln in ocr_text.splitlines() if _ERROR_LINE_RE.search(ln)]
+        if (
+            re.search(r"\b(read|what('?s| is)|explain) (this |the )?error\b", q, re.I)
+            and ocr_text
+        ):
+            err_lines = [
+                ln for ln in ocr_text.splitlines() if _ERROR_LINE_RE.search(ln)
+            ]
             if err_lines and not re.search(r"\bexplain\b", q, re.I):
                 return "Visible error on screen: " + " | ".join(err_lines[:4])
 
@@ -694,7 +769,9 @@ def analyze_screen(question: str, mode: str = "active_monitor") -> str:
         if ocr_text:
             parts.append("Text on screen: " + " ".join(ocr_text.splitlines()[:8])[:400])
         if uia_info.get("controls"):
-            parts.append("Controls: " + ", ".join(c["name"] for c in uia_info["controls"][:10]))
+            parts.append(
+                "Controls: " + ", ".join(c["name"] for c in uia_info["controls"][:10])
+            )
         return " ".join(parts) or "I captured the screen but couldn't extract details."
 
 
@@ -708,7 +785,9 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
     if name == "list_windows":
         return {"windows": list_windows(), "active": active_app_info()}
     if name == "find_on_screen":
-        return find_on_screen(str(args.get("target", "")), mode=str(args.get("mode", "active_window")))
+        return find_on_screen(
+            str(args.get("target", "")), mode=str(args.get("mode", "active_window"))
+        )
     if name == "observe_screen":
         return observe_screen_elements(
             app=str(args.get("app", "") or ""),

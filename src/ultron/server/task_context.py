@@ -22,7 +22,7 @@ def _empty() -> dict[str, Any]:
         "active_app": "",
         "active_hwnd": 0,
         "active_browser": "",  # "chrome" | "msedge" | "ultron-edge"
-        "browser_mode": "",    # "native_uia" | "cdp" | "isolated"
+        "browser_mode": "",  # "native_uia" | "cdp" | "isolated"
         "current_tab": "",
         "current_site": "",
         "current_url": "",
@@ -49,10 +49,10 @@ def _empty() -> dict[str, Any]:
         "last_upload_course": "",
         "last_upload_assignment": "",
         "open_files": [],
-        "media_state": "",     # "playing" | "paused" | ""
+        "media_state": "",  # "playing" | "paused" | ""
         "current_task": "",
         "task_objective": "",
-        "task_status": "idle", # "requested" | "planned" | "running" | "succeeded" | "failed" | "cancelled"
+        "task_status": "idle",  # "requested" | "planned" | "running" | "succeeded" | "failed" | "cancelled"
         "plan_steps": [],
         "completed_steps": [],
         "pending_actions": [],
@@ -81,7 +81,10 @@ def update_context(conv_id: str, **fields: Any) -> dict[str, Any]:
     cid = (conv_id or "voice").strip() or "voice"
     with _LOCK:
         cur = _CONTEXTS.get(cid)
-        if cur is None or (time.time() - float(cur.get("updated_at") or 0)) > _TTL_SECONDS:
+        if (
+            cur is None
+            or (time.time() - float(cur.get("updated_at") or 0)) > _TTL_SECONDS
+        ):
             cur = _empty()
             _CONTEXTS[cid] = cur
         for k, v in fields.items():
@@ -174,7 +177,9 @@ def make_action_result(
     }
 
 
-def invalidate_browser_elements(conv_id: str, new_url: str = "", new_title: str = "") -> bool:
+def invalidate_browser_elements(
+    conv_id: str, new_url: str = "", new_title: str = ""
+) -> bool:
     """Clear stale cached DOM/UIA elements and list contexts when page URL or title changes."""
     cid = (conv_id or "voice").strip() or "voice"
     sig = f"{(new_url or '').strip()}|{(new_title or '').strip()}"
@@ -195,7 +200,9 @@ def invalidate_browser_elements(conv_id: str, new_url: str = "", new_title: str 
         return False
 
 
-def set_plan(conv_id: str, objective: str, steps: list[dict[str, Any]]) -> dict[str, Any]:
+def set_plan(
+    conv_id: str, objective: str, steps: list[dict[str, Any]]
+) -> dict[str, Any]:
     """Initialize structured multi-step plan state for *conv_id*."""
     cid = (conv_id or "voice").strip() or "voice"
     normalized: list[dict[str, Any]] = []
@@ -209,19 +216,27 @@ def set_plan(conv_id: str, objective: str, steps: list[dict[str, Any]]) -> dict[
                 "detail": str(st.get("detail") or "").strip()[:160],
             }
         )
-    pending = [s["goal"] for s in normalized if s["status"] in {"pending", "in_progress"} and s["goal"]]
+    pending = [
+        s["goal"]
+        for s in normalized
+        if s["status"] in {"pending", "in_progress"} and s["goal"]
+    ]
     return update_context(
         cid,
         task_objective=str(objective or "").strip()[:240],
         current_task=str(objective or "").strip()[:160],
         plan_steps=normalized,
-        completed_steps=[s["goal"] for s in normalized if s["status"] == "done" and s["goal"]],
+        completed_steps=[
+            s["goal"] for s in normalized if s["status"] == "done" and s["goal"]
+        ],
         pending_actions=pending,
         task_status="planned" if normalized else "running",
     )
 
 
-def update_plan_step(conv_id: str, step_num: int, status: str, detail: str = "") -> dict[str, Any]:
+def update_plan_step(
+    conv_id: str, step_num: int, status: str, detail: str = ""
+) -> dict[str, Any]:
     """Update one step in ``plan_steps`` and sync completed/pending summaries."""
     cid = (conv_id or "voice").strip() or "voice"
     with _LOCK:
@@ -238,7 +253,9 @@ def update_plan_step(conv_id: str, step_num: int, status: str, detail: str = "")
                 break
         cur["plan_steps"] = steps
         cur["completed_steps"] = [
-            s.get("goal", "") for s in steps if s.get("status") == "done" and s.get("goal")
+            s.get("goal", "")
+            for s in steps
+            if s.get("status") == "done" and s.get("goal")
         ]
         cur["pending_actions"] = [
             s.get("goal", "")
@@ -260,7 +277,19 @@ def advance_plan_progress(
     cid = (conv_id or "voice").strip() or "voice"
     tlow = (tool_name or "").lower()
     rlow = (result or "").lower()
-    if not verified or any(k in rlow for k in ("who's using chrome", '"auth_required": true')) or rlow.startswith(("multiple matches", "couldn't find", "could not find", "verification failed", "click not verified")):
+    if (
+        not verified
+        or any(k in rlow for k in ("who's using chrome", '"auth_required": true'))
+        or rlow.startswith(
+            (
+                "multiple matches",
+                "couldn't find",
+                "could not find",
+                "verification failed",
+                "click not verified",
+            )
+        )
+    ):
         return ""
     with _LOCK:
         cur = _CONTEXTS.get(cid)
@@ -281,27 +310,49 @@ def advance_plan_progress(
                 and any(p.get("status") not in {"done", "skipped"} for p in steps[:idx])
             ):
                 continue
-            if tlow in {"native_browser_read", "browser_read", "observe_screen", "read_screen"}:
+            if tlow in {
+                "native_browser_read",
+                "browser_read",
+                "observe_screen",
+                "read_screen",
+            }:
                 # Never mark a read step done multiple times on the exact same unchanged URL,
                 # and never skip over an earlier pending pick/navigation step to complete assignment reading.
                 if cur.get("_last_read_sig") == sig_read and any(
-                    str(p.get("status")) == "done" and str(p.get("tool") or "").lower() == "native_browser_read"
+                    str(p.get("status")) == "done"
+                    and str(p.get("tool") or "").lower() == "native_browser_read"
                     for p in steps[:idx]
                 ):
                     break
                 prior_pending_pick = any(
                     p.get("status") in {"pending", "in_progress"}
-                    and str(p.get("tool") or "").lower() in {"native_open_site", "native_pick_result"}
+                    and str(p.get("tool") or "").lower()
+                    in {"native_open_site", "native_pick_result"}
                     for p in steps[:idx]
                 )
                 if prior_pending_pick:
                     break
-                if ("assignment" in goal_low or "instruction" in goal_low):
-                    if "/a/" not in url_low and "drive.google.com/file/" not in url_low and "view instructions" not in rlow and "automation_iot" not in rlow:
+                if "assignment" in goal_low or "instruction" in goal_low:
+                    if (
+                        "/a/" not in url_low
+                        and "drive.google.com/file/" not in url_low
+                        and "view instructions" not in rlow
+                        and "automation_iot" not in rlow
+                    ):
                         break
-            if tlow in {"native_pick_result", "browser_click", "native_browser_click", "click_element", "native_browser_action"}:
+            if tlow in {
+                "native_pick_result",
+                "browser_click",
+                "native_browser_click",
+                "click_element",
+                "native_browser_action",
+            }:
                 if "classwork" in goal_low:
-                    if "/w/" not in url_low and "/a/" not in url_low and "classwork" not in tab_low:
+                    if (
+                        "/w/" not in url_low
+                        and "/a/" not in url_low
+                        and "classwork" not in tab_low
+                    ):
                         break
                 if "classroom course" in goal_low:
                     if not any(seg in url_low for seg in ("/c/", "/w/", "/a/")):
@@ -310,13 +361,99 @@ def advance_plan_progress(
                     break
             hit = (
                 (st_tool and st_tool == tlow)
-                or (tlow in {"native_open_site", "browser_navigate", "native_browser_navigate", "open_app", "open_website"} and any(k in goal_low for k in ("open", "navigate", "visit", "classroom")))
-                or (tlow in {"native_browser_read", "browser_read", "observe_screen", "read_screen"} and any(k in goal_low for k in ("inspect", "read", "check account", "wait", "load")))
-                or (tlow in {"native_pick_result", "browser_click", "native_browser_click", "click_element", "native_browser_action"} and any(k in goal_low for k in ("find", "open", "class", "classwork", "assignment", "tab", "click", "select")))
-                or (tlow in {"study_read_pdf", "read_document", "find_files"} and any(k in goal_low for k in ("read", "locate", "pdf", "assignment", "instruction", "file")))
-                or (tlow == "study_create_document" and any(k in goal_low for k in ("word", "document", "presentation", "spreadsheet", "verify", "generate", "prepare", "create")))
-                or (tlow == "study_code_project" and any(k in goal_low for k in ("code", "python", "program", "run", "fix")))
-                or (tlow in {"organize_folder", "list_folder", "find_files"} and any(k in goal_low for k in ("inspect folder", "organize", "folder")))
+                or (
+                    tlow
+                    in {
+                        "native_open_site",
+                        "browser_navigate",
+                        "native_browser_navigate",
+                        "open_app",
+                        "open_website",
+                    }
+                    and any(
+                        k in goal_low
+                        for k in ("open", "navigate", "visit", "classroom")
+                    )
+                )
+                or (
+                    tlow
+                    in {
+                        "native_browser_read",
+                        "browser_read",
+                        "observe_screen",
+                        "read_screen",
+                    }
+                    and any(
+                        k in goal_low
+                        for k in ("inspect", "read", "check account", "wait", "load")
+                    )
+                )
+                or (
+                    tlow
+                    in {
+                        "native_pick_result",
+                        "browser_click",
+                        "native_browser_click",
+                        "click_element",
+                        "native_browser_action",
+                    }
+                    and any(
+                        k in goal_low
+                        for k in (
+                            "find",
+                            "open",
+                            "class",
+                            "classwork",
+                            "assignment",
+                            "tab",
+                            "click",
+                            "select",
+                        )
+                    )
+                )
+                or (
+                    tlow in {"study_read_pdf", "read_document", "find_files"}
+                    and any(
+                        k in goal_low
+                        for k in (
+                            "read",
+                            "locate",
+                            "pdf",
+                            "assignment",
+                            "instruction",
+                            "file",
+                        )
+                    )
+                )
+                or (
+                    tlow == "study_create_document"
+                    and any(
+                        k in goal_low
+                        for k in (
+                            "word",
+                            "document",
+                            "presentation",
+                            "spreadsheet",
+                            "verify",
+                            "generate",
+                            "prepare",
+                            "create",
+                        )
+                    )
+                )
+                or (
+                    tlow == "study_code_project"
+                    and any(
+                        k in goal_low
+                        for k in ("code", "python", "program", "run", "fix")
+                    )
+                )
+                or (
+                    tlow in {"organize_folder", "list_folder", "find_files"}
+                    and any(
+                        k in goal_low for k in ("inspect folder", "organize", "folder")
+                    )
+                )
             )
             if hit:
                 # Special: study_create_document verifies on disk AND may open the file
@@ -326,12 +463,28 @@ def advance_plan_progress(
                 break
         if tlow in {"native_browser_read", "browser_read"}:
             cur["_last_read_sig"] = sig_read
-        elif tlow in {"native_open_site", "native_pick_result", "browser_navigate", "browser_click", "native_browser_action"}:
+        elif tlow in {
+            "native_open_site",
+            "native_pick_result",
+            "browser_navigate",
+            "browser_click",
+            "native_browser_action",
+        }:
             cur.pop("_last_read_sig", None)
         cur["plan_steps"] = steps
-        cur["completed_steps"] = [s.get("goal", "") for s in steps if s.get("status") == "done" and s.get("goal")]
-        cur["pending_actions"] = [s.get("goal", "") for s in steps if s.get("status") in {"pending", "in_progress"} and s.get("goal")]
-        if not cur["pending_actions"] and not rlow.startswith(("tool failed", "unknown tool", "couldn't find")):
+        cur["completed_steps"] = [
+            s.get("goal", "")
+            for s in steps
+            if s.get("status") == "done" and s.get("goal")
+        ]
+        cur["pending_actions"] = [
+            s.get("goal", "")
+            for s in steps
+            if s.get("status") in {"pending", "in_progress"} and s.get("goal")
+        ]
+        if not cur["pending_actions"] and not rlow.startswith(
+            ("tool failed", "unknown tool", "couldn't find")
+        ):
             cur["task_status"] = "succeeded"
         else:
             cur["task_status"] = "running"
@@ -380,7 +533,9 @@ def prompt_summary(conv_id: str, *, include_browser: bool = True) -> str:
         if ctx.get("active_app"):
             parts.append(f"active_app={ctx['active_app']}")
         if ctx.get("active_browser"):
-            parts.append(f"browser={ctx['active_browser']} ({ctx.get('browser_mode') or 'native'})")
+            parts.append(
+                f"browser={ctx['active_browser']} ({ctx.get('browser_mode') or 'native'})"
+            )
         if ctx.get("current_site"):
             parts.append(f"site={ctx['current_site']}")
         if ctx.get("current_query"):
@@ -394,7 +549,9 @@ def prompt_summary(conv_id: str, *, include_browser: bool = True) -> str:
     if ctx.get("open_files"):
         parts.append(f"open_files={len(ctx['open_files'])}")
     if include_browser and ctx.get("selected_container"):
-        parts.append(f"container={ctx['selected_container']}({len(ctx.get('list_items') or [])})")
+        parts.append(
+            f"container={ctx['selected_container']}({len(ctx.get('list_items') or [])})"
+        )
     if include_browser and ctx.get("last_target"):
         parts.append(f"last_target={ctx['last_target']!r}")
     if ctx.get("task_objective"):

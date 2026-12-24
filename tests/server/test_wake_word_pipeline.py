@@ -77,7 +77,9 @@ def test_score_wake_match_confidence_and_filtering():
     )
     assert hit_custom is True
     assert conf_custom >= 0.8
-    assert ud.strip_wake_prefix("Hey Nova, what time is it?", "Nova") == "what time is it?"
+    assert (
+        ud.strip_wake_prefix("Hey Nova, what time is it?", "Nova") == "what time is it?"
+    )
 
 
 def test_evaluate_wake_uses_configured_hotwords_debounce_and_echo_guard():
@@ -178,7 +180,9 @@ def test_state_machine_standalone_wake_plays_ack_and_captures_full_command(
 
     monkeypatch.setattr(ud.voice_id, "active", lambda: False)
     monkeypatch.setattr(ud, "report_state", lambda *a, **kw: None)
-    monkeypatch.setattr(app.mouth, "play_ack", lambda: ack_calls.append(clk.monotonic()))
+    monkeypatch.setattr(
+        app.mouth, "play_ack", lambda: ack_calls.append(clk.monotonic())
+    )
     monkeypatch.setattr(app.mouth, "say", lambda _t: None)
 
     orig_set_machine = app.set_machine_state
@@ -197,7 +201,9 @@ def test_state_machine_standalone_wake_plays_ack_and_captures_full_command(
         return "Opening Notepad."
 
     monkeypatch.setattr(
-        ears, "_dispatch_command", lambda text, speaker=None: fake_ask(text, None, speaker)
+        ears,
+        "_dispatch_command",
+        lambda text, speaker=None: fake_ask(text, None, speaker),
     )
 
     class FakeWakeModel:
@@ -208,8 +214,16 @@ def test_state_machine_standalone_wake_plays_ack_and_captures_full_command(
             self.calls += 1
             if "vad_filter" in kwargs:
                 # Command transcription after standalone "Hey Delta" + ack + full utterance
-                return [SimpleNamespace(text="Open Notepad please", avg_logprob=-0.2, no_speech_prob=0.05)], {}
-            return [SimpleNamespace(text="Hey Delta", avg_logprob=-0.2, no_speech_prob=0.05)], {}
+                return [
+                    SimpleNamespace(
+                        text="Open Notepad please",
+                        avg_logprob=-0.2,
+                        no_speech_prob=0.05,
+                    )
+                ], {}
+            return [
+                SimpleNamespace(text="Hey Delta", avg_logprob=-0.2, no_speech_prob=0.05)
+            ], {}
 
     # Audio schedule (each chunk = 80ms):
     # 1. Idle quiet (2 frames) -> IDLE_LISTENING
@@ -372,8 +386,16 @@ def test_microphone_disconnect_and_reconnect_recovery(monkeypatch, caplog):
 
     assert attempts["n"] == 2
     assert resets["n"] == 1
-    assert any(h["machine_state"] == "DISCONNECTED" and not h["active"] for h in listener_history)
-    assert any(h["machine_state"] == "IDLE_LISTENING" and h["active"] and h["device"] == "Fake USB Mic" for h in listener_history)
+    assert any(
+        h["machine_state"] == "DISCONNECTED" and not h["active"]
+        for h in listener_history
+    )
+    assert any(
+        h["machine_state"] == "IDLE_LISTENING"
+        and h["active"]
+        and h["device"] == "Fake USB Mic"
+        for h in listener_history
+    )
     msgs = "\n".join(r.getMessage() for r in caplog.records)
     assert "Microphone disconnected" in msgs
     assert "Microphone reconnected: device='Fake USB Mic'" in msgs

@@ -59,7 +59,9 @@ def test_desktop_orb_clean_circular_silhouette_and_zero_stray_border_pixels():
         rr = np.hypot(xx - (w - 1) * 0.5, yy - (h - 1) * 0.5) / (w * 0.5)
         # Outer rim well away from sphere (~96%+ of half-width): must be completely transparent
         outer = rr >= 0.96
-        assert float(arr[outer, 3].max()) == 0.0, f"{st}: stray pixel outside orb boundary"
+        assert float(arr[outer, 3].max()) == 0.0, (
+            f"{st}: stray pixel outside orb boundary"
+        )
         # Translucent outer halo (0 < alpha < 120) must be bright violet glow, NOT a black outline ring
         halo = (arr[..., 3] > 8) & (arr[..., 3] < 120)
         assert np.any(halo)
@@ -97,5 +99,7 @@ def test_desktop_widget_uses_per_pixel_ulw_alpha_and_clean_delta_label():
         "    app.done = True\n"
         "    w._frame()\n"
     )
-    res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=20)
+    res = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, timeout=20
+    )
     assert res.returncode == 0, res.stderr or res.stdout

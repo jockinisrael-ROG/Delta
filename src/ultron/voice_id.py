@@ -16,7 +16,6 @@ import hashlib
 import json
 import logging
 import os
-import stat
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -176,7 +175,12 @@ def extract_speech(audio: np.ndarray) -> tuple[np.ndarray, dict[str, Any]]:
 
     # Add +/- 80 ms hangover around detected speech frames to preserve word boundaries.
     if np.any(active):
-        dilated = np.convolve(active.astype(np.int32), np.ones(17, dtype=np.int32), mode="same") > 0
+        dilated = (
+            np.convolve(
+                active.astype(np.int32), np.ones(17, dtype=np.int32), mode="same"
+            )
+            > 0
+        )
         sample_mask = np.zeros(len(x), dtype=bool)
         for idx, on in enumerate(dilated):
             if on:
@@ -254,7 +258,9 @@ def _session():
 
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = min(4, os.cpu_count() or 2)
-    return ort.InferenceSession(str(MODEL), sess_options=opts, providers=["CPUExecutionProvider"])
+    return ort.InferenceSession(
+        str(MODEL), sess_options=opts, providers=["CPUExecutionProvider"]
+    )
 
 
 def _embed_raw(audio: np.ndarray) -> np.ndarray:
@@ -339,7 +345,9 @@ def enroll_with_report(
         "model": MODEL.name,
         "creator": creator_clean,
         "num_clips": len(valid_vecs),
-        "mean_speech_s": round(float(np.mean(good_durations)), 2) if good_durations else 0.0,
+        "mean_speech_s": round(float(np.mean(good_durations)), 2)
+        if good_durations
+        else 0.0,
         "mean_snr_db": round(float(np.mean(snrs)), 2) if snrs else 0.0,
         "intra_similarity": round(mean_intra, 4),
         "known_threshold": THRESHOLD_KNOWN,
@@ -432,7 +440,9 @@ def score(audio: np.ndarray) -> float | None:
     exemplars_raw = _profile_meta().get("exemplars") or []
     if exemplars_raw:
         try:
-            ex_sims = [float(vec @ np.asarray(ev, dtype=np.float32)) for ev in exemplars_raw]
+            ex_sims = [
+                float(vec @ np.asarray(ev, dtype=np.float32)) for ev in exemplars_raw
+            ]
             return 0.70 * cos_centroid + 0.30 * max(ex_sims)
         except Exception:
             pass
@@ -538,8 +548,9 @@ def _cli(argv: list[str]) -> int:
         print("Removed voice profile:" if forget() else "No voice profile existed.")
         return 0
     if cmd == "enroll":
-        import wave
         import io
+        import wave
+
         from ultron.speech.voice_io import record_until_silence
 
         if not ensure_model():
@@ -547,14 +558,25 @@ def _cli(argv: list[str]) -> int:
             return 1
         creator = input("Creator name (Enter to skip/keep default): ").strip()
         clips: list[np.ndarray] = []
-        print(f"\nRecording {len(LINES)} varied speech samples locally (no audio stored on disk).")
+        print(
+            f"\nRecording {len(LINES)} varied speech samples locally (no audio stored on disk)."
+        )
         for i, line in enumerate(LINES, 1):
             while True:
-                input(f"\n[{i}/{len(LINES)}] Press Enter, then read naturally:\n  \"{line}\"\n> ")
+                input(
+                    f'\n[{i}/{len(LINES)}] Press Enter, then read naturally:\n  "{line}"\n> '
+                )
                 print("Recording... speak now (pauses stop automatically).")
-                wav_bytes = record_until_silence(silence_seconds=1.1, startup_silence_seconds=5.0, max_seconds=12)
+                wav_bytes = record_until_silence(
+                    silence_seconds=1.1, startup_silence_seconds=5.0, max_seconds=12
+                )
                 with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
-                    pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+                    pcm = (
+                        np.frombuffer(
+                            wf.readframes(wf.getnframes()), dtype=np.int16
+                        ).astype(np.float32)
+                        / 32768.0
+                    )
                 rep = assess_clip(pcm)
                 print(
                     f"Quality: ok={rep['ok']} | speech={rep['speech_s']}s | snr={rep['snr_db']}dB | issues={rep['issues']}"
@@ -570,17 +592,29 @@ def _cli(argv: list[str]) -> int:
         print("\nEnrollment result:", json.dumps(res, indent=2))
         return 0 if res.get("enrolled") else 1
     if cmd == "verify":
-        import wave
         import io
+        import wave
+
         from ultron.speech.voice_io import record_until_silence
 
         if not active():
-            print("No voice profile enrolled yet. Run: python -m ultron.voice_id enroll")
+            print(
+                "No voice profile enrolled yet. Run: python -m ultron.voice_id enroll"
+            )
             return 1
-        input("Press Enter and speak any sentence to verify against enrolled profile... ")
-        wav_bytes = record_until_silence(silence_seconds=1.1, startup_silence_seconds=5.0, max_seconds=10)
+        input(
+            "Press Enter and speak any sentence to verify against enrolled profile... "
+        )
+        wav_bytes = record_until_silence(
+            silence_seconds=1.1, startup_silence_seconds=5.0, max_seconds=10
+        )
         with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
-            pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+            pcm = (
+                np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(
+                    np.float32
+                )
+                / 32768.0
+            )
         print(json.dumps(verify(pcm), indent=2))
         return 0
     print("Usage: python -m ultron.voice_id [status|enroll|verify|forget]")

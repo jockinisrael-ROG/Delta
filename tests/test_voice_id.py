@@ -104,7 +104,10 @@ def test_phase12_assess_clip_verify_states_and_no_raw_audio(tmp_path, monkeypatc
     # 2.5s synthetic speech-like burst surrounded by silence
     quiet_pad = rng.normal(0.0, 0.0005, 8000).astype(np.float32)
     tone_t = np.arange(32000, dtype=np.float32) / 16000.0
-    speech_like = (0.12 * np.sin(2 * np.pi * 180.0 * tone_t) + 0.05 * np.sin(2 * np.pi * 420.0 * tone_t)).astype(np.float32)
+    speech_like = (
+        0.12 * np.sin(2 * np.pi * 180.0 * tone_t)
+        + 0.05 * np.sin(2 * np.pi * 420.0 * tone_t)
+    ).astype(np.float32)
     good_clip = np.concatenate([quiet_pad, speech_like, quiet_pad])
 
     rep_good = voice_id.assess_clip(good_clip)
@@ -130,7 +133,9 @@ def test_phase12_assess_clip_verify_states_and_no_raw_audio(tmp_path, monkeypatc
         return borderline_vec
 
     monkeypatch.setattr(voice_id, "embed", fake_embed)
-    res = voice_id.enroll_with_report([good_clip, good_clip, good_clip], creator="Jockin")
+    res = voice_id.enroll_with_report(
+        [good_clip, good_clip, good_clip], creator="Jockin"
+    )
     assert res["enrolled"] is True
     assert res["kept_clips"] == 3
     # No raw WAV files stored on disk
@@ -157,6 +162,7 @@ def test_phase12_brain_speaker_policy_and_status_routes(tmp_path, monkeypatch):
     pytest.importorskip("faster_whisper")
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
+
     from ultron.server import ultron_brain
 
     monkeypatch.setattr(voice_id, "DIR", tmp_path)
@@ -171,7 +177,12 @@ def test_phase12_brain_speaker_policy_and_status_routes(tmp_path, monkeypatch):
             "p12-greet",
             [{"role": "user", "content": "Hello Ultron"}],
             local_only=True,
-            speaker={"status": "KNOWN_SPEAKER", "creator": "Jockin", "score": 0.85, "known": True},
+            speaker={
+                "status": "KNOWN_SPEAKER",
+                "creator": "Jockin",
+                "score": 0.85,
+                "known": True,
+            },
         )
     )
     assert "Jockin" in "".join(e for e in greet_events if isinstance(e, str))
@@ -188,7 +199,26 @@ def test_phase12_brain_speaker_policy_and_status_routes(tmp_path, monkeypatch):
     unk_text = "".join(e for e in unk_block if isinstance(e, str))
     assert "UNKNOWN_SPEAKER" in unk_text or "not match" in unk_text.lower()
 
-    # Uncertain speaker: asks clearly on sensitive tool
+    # Uncertain speaker: asks clearly on sensitive tool (mock LLM so test never hits live Ollama)
+    def _fake_local(messages, tools=False, max_tokens=700):
+        return {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": "tc-unc-email",
+                    "function": {"name": "check_email", "arguments": {"limit": 5}},
+                }
+            ],
+        }
+
+    def _fake_local_stream(messages, tools=False):
+        if False:
+            yield ""
+        return _fake_local(messages, tools=tools)
+
+    monkeypatch.setattr(ultron_brain, "_local", _fake_local)
+    monkeypatch.setattr(ultron_brain, "_local_stream", _fake_local_stream)
     unc_block = list(
         ultron_brain.reply_events(
             "p12-unc",
@@ -201,15 +231,20 @@ def test_phase12_brain_speaker_policy_and_status_routes(tmp_path, monkeypatch):
 
     # Sensitive confirmation still enforced even for KNOWN_SPEAKER
     gate = ultron_brain._speaker_gate_message("p12-none", "delete_file")
-    assert gate is None  # not blocked by unknown check when speaker not set; _DRAFTS handles interactive confirm
+    assert (
+        gate is None
+    )  # not blocked by unknown check when speaker not set; _DRAFTS handles interactive confirm
 
     app = FastAPI()
     app.include_router(ultron_brain.ultron_router)
     c = TestClient(app, base_url="http://127.0.0.1")
     st = c.get("/v1/ultron/voice/status").json()
-    assert "known_threshold" in st and "unknown_threshold" in st and len(st["lines"]) == len(voice_id.LINES)
+    assert (
+        "known_threshold" in st
+        and "unknown_threshold" in st
+        and len(st["lines"]) == len(voice_id.LINES)
+    )
 
     pcm = np.zeros(32000, np.int16).tobytes()
     vr = c.post("/v1/ultron/voice/verify?rate=16000", content=pcm).json()
     assert vr["status"] == "UNCERTAIN" and vr["reason"] == "not_enrolled"
-

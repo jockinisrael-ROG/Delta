@@ -51,8 +51,14 @@ TOOLS = [
                 "type": "object",
                 "properties": {
                     "name": {"type": "string"},
-                    "index": {"type": "integer", "description": "1-based ordinal index when selecting e.g. 3rd button"},
-                    "element_type": {"type": "string", "description": "Optional type filter: Button, Link, Edit"},
+                    "index": {
+                        "type": "integer",
+                        "description": "1-based ordinal index when selecting e.g. 3rd button",
+                    },
+                    "element_type": {
+                        "type": "string",
+                        "description": "Optional type filter: Button, Link, Edit",
+                    },
                     "app": {"type": "string"},
                     "double": {"type": "boolean"},
                     "right": {"type": "boolean"},
@@ -100,7 +106,14 @@ TOOLS = [
                 "properties": {
                     "action": {
                         "type": "string",
-                        "enum": ["move", "click", "double_click", "right_click", "drag", "scroll"],
+                        "enum": [
+                            "move",
+                            "click",
+                            "double_click",
+                            "right_click",
+                            "drag",
+                            "scroll",
+                        ],
                     },
                     "target": {"type": "string"},
                     "app": {"type": "string"},
@@ -125,7 +138,15 @@ TOOLS = [
                 "properties": {
                     "action": {
                         "type": "string",
-                        "enum": ["list", "active", "focus", "switch", "maximize", "minimize", "restore"],
+                        "enum": [
+                            "list",
+                            "active",
+                            "focus",
+                            "switch",
+                            "maximize",
+                            "minimize",
+                            "restore",
+                        ],
                     },
                     "app": {"type": "string"},
                 },
@@ -141,7 +162,10 @@ TOOLS = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "action": {"type": "string", "enum": ["get", "set", "select_all_copy", "paste"]},
+                    "action": {
+                        "type": "string",
+                        "enum": ["get", "set", "select_all_copy", "paste"],
+                    },
                     "text": {"type": "string"},
                 },
                 "required": ["action"],
@@ -358,7 +382,11 @@ def drag_between(x1: int, y1: int, x2: int, y2: int, steps: int = 12) -> None:
 def scroll_mouse(direction: str = "down", amount: int = 3) -> None:
     """Scroll vertically using Windows wheel delta (120 per notch)."""
     notches = max(1, min(int(amount or 3), 20))
-    delta = 120 * notches if (direction or "down").lower().startswith("u") else -120 * notches
+    delta = (
+        120 * notches
+        if (direction or "down").lower().startswith("u")
+        else -120 * notches
+    )
     _user32.mouse_event(0x0800, 0, 0, ctypes.c_uint32(delta).value, 0)
 
 
@@ -396,7 +424,15 @@ def type_text(text: str) -> None:
 def _is_ultron_ui_title(title: str) -> bool:
     """Return True if *title* belongs to DELTA's own orb or HUD browser window."""
     t = (title or "").strip().lower()
-    return t in {"tk", "delta", "delta orb", "delta control", "ultron", "ultron orb", "ultron control"} or t.startswith(
+    return t in {
+        "tk",
+        "delta",
+        "delta orb",
+        "delta control",
+        "ultron",
+        "ultron orb",
+        "ultron control",
+    } or t.startswith(
         ("delta - ", "delta — ", "delta – ", "ultron - ", "ultron — ", "ultron – ")
     )
 
@@ -433,7 +469,11 @@ def _window(app: str) -> Any:
 
             ctx = task_context.latest_desktop_context()
             ctx_hwnd = int(ctx.get("active_hwnd") or 0)
-            if ctx_hwnd and _user32.IsWindow(ctx_hwnd) and _user32.IsWindowVisible(ctx_hwnd):
+            if (
+                ctx_hwnd
+                and _user32.IsWindow(ctx_hwnd)
+                and _user32.IsWindowVisible(ctx_hwnd)
+            ):
                 buf = ctypes.create_unicode_buffer(160)
                 _user32.GetWindowTextW(ctx_hwnd, buf, 160)
                 if not _is_ultron_ui_title(buf.value):
@@ -446,7 +486,11 @@ def _window(app: str) -> Any:
                     return resolved
         except Exception:
             pass
-        if _LAST_HWND and _user32.IsWindow(_LAST_HWND) and _user32.IsWindowVisible(_LAST_HWND):
+        if (
+            _LAST_HWND
+            and _user32.IsWindow(_LAST_HWND)
+            and _user32.IsWindowVisible(_LAST_HWND)
+        ):
             buf = ctypes.create_unicode_buffer(160)
             _user32.GetWindowTextW(_LAST_HWND, buf, 160)
             if not _is_ultron_ui_title(buf.value):
@@ -650,7 +694,12 @@ def _clipboard_set(text: str) -> None:
     import subprocess
 
     subprocess.run(
-        ["powershell", "-NoProfile", "-Command", "Set-Clipboard -Value ([Console]::In.ReadToEnd())"],
+        [
+            "powershell",
+            "-NoProfile",
+            "-Command",
+            "Set-Clipboard -Value ([Console]::In.ReadToEnd())",
+        ],
         input=text,
         text=True,
         encoding="utf-8",
@@ -664,7 +713,12 @@ def _clipboard_get() -> str:
     import subprocess
 
     r = subprocess.run(
-        ["powershell", "-NoProfile", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Clipboard -Raw"],
+        [
+            "powershell",
+            "-NoProfile",
+            "-Command",
+            "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Clipboard -Raw",
+        ],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -705,26 +759,34 @@ def _run_impl(name: str, args: dict[str, Any], said: str) -> Any:
             return {"windows": wins, "count": len(wins)}
         if act == "active":
             return vision_control.active_app_info()
-        win_hwnd = _find_hwnd(
-            app.lower(),
-            {
-                "edge": "msedge",
-                "microsoft edge": "msedge",
-                "chrome": "chrome",
-                "google chrome": "chrome",
-                "vs code": "code",
-                "vscode": "code",
-                "notepad": "notepad",
-                "explorer": "explorer",
-                "file explorer": "explorer",
-            }.get(app.lower(), app.lower()),
-        ) if app else _user32.GetForegroundWindow()
+        win_hwnd = (
+            _find_hwnd(
+                app.lower(),
+                {
+                    "edge": "msedge",
+                    "microsoft edge": "msedge",
+                    "chrome": "chrome",
+                    "google chrome": "chrome",
+                    "vs code": "code",
+                    "vscode": "code",
+                    "notepad": "notepad",
+                    "explorer": "explorer",
+                    "file explorer": "explorer",
+                }.get(app.lower(), app.lower()),
+            )
+            if app
+            else _user32.GetForegroundWindow()
+        )
         if not win_hwnd:
             return f"I couldn't find an open window for {app or 'any active app'}."
         if act in {"focus", "switch"}:
             ok = focus(win_hwnd)
             info = vision_control.active_app_info()
-            return f"Switched to {info.get('title') or app}." if ok else f"Couldn't bring {app} to the front."
+            return (
+                f"Switched to {info.get('title') or app}."
+                if ok
+                else f"Couldn't bring {app} to the front."
+            )
         if act == "maximize":
             focus(win_hwnd)
             _user32.ShowWindow(win_hwnd, 3)  # SW_MAXIMIZE
@@ -864,7 +926,9 @@ def _run_impl(name: str, args: dict[str, Any], said: str) -> Any:
                     wobj = _window(app)
                     if wobj is not None:
                         focus(wobj.NativeWindowHandle)
-                scroll_mouse(str(args.get("direction", "down")), int(args.get("amount") or 3))
+                scroll_mouse(
+                    str(args.get("direction", "down")), int(args.get("amount") or 3)
+                )
                 return f"Scrolled {args.get('direction', 'down')}."
             if act == "drag":
                 x1, y1 = args.get("x"), args.get("y")
@@ -1025,7 +1089,11 @@ def _run_impl(name: str, args: dict[str, Any], said: str) -> Any:
                     "input",
                 }:
                     ctrl = _find(win, "Text editor") or next(
-                        (e for e in _snapshot(win, fresh=True) if e.type in ("Document", "Edit")),
+                        (
+                            e
+                            for e in _snapshot(win, fresh=True)
+                            if e.type in ("Document", "Edit")
+                        ),
                         None,
                     )
                 if ctrl is None:
@@ -1064,17 +1132,25 @@ def _run_impl(name: str, args: dict[str, Any], said: str) -> Any:
                         _user32.SendMessageW(edit_hwnd, 0x0102, 0x0D, 0)
                 time.sleep(0.08)
                 content_after = _read_focused_text(target_ctrl)
-                if content_after is None or (text and text.splitlines()[0] not in content_after):
+                if content_after is None or (
+                    text and text.splitlines()[0] not in content_after
+                ):
                     try:
                         vp = target_ctrl.GetValuePattern()
                         if vp is not None:
-                            existing = "" if args.get("clear_first") else (str(vp.Value or ""))
+                            existing = (
+                                "" if args.get("clear_first") else (str(vp.Value or ""))
+                            )
                             vp.SetValue(existing + text)
                             time.sleep(0.05)
                             content_after = _read_focused_text(target_ctrl)
                     except Exception:
                         pass
-                if content_after is not None and text and text.splitlines()[0] in content_after:
+                if (
+                    content_after is not None
+                    and text
+                    and text.splitlines()[0] in content_after
+                ):
                     return f"Typed and verified text inside {field or win.Name}."
                 return f"Windows wouldn't let me focus {win.Name}."
             focused = auto.GetFocusedControl()
@@ -1090,7 +1166,11 @@ def _run_impl(name: str, args: dict[str, Any], said: str) -> Any:
                 press("enter")
             time.sleep(0.08)
             content_after = _read_focused_text(focused)
-            if content_after is not None and text and text.splitlines()[0] in content_after:
+            if (
+                content_after is not None
+                and text
+                and text.splitlines()[0] in content_after
+            ):
                 return f"Typed and verified text inside {field or win.Name}."
             return f"Typed into {field or win.Name}."
 
@@ -1102,7 +1182,9 @@ def execute(action: str, args: dict[str, Any]) -> str:
         return "Computer control is turned off."
     from ultron.server import desktop_bridge
 
-    handled, remote = desktop_bridge.maybe_forward("desktop_control", action, args, op="execute")
+    handled, remote = desktop_bridge.maybe_forward(
+        "desktop_control", action, args, op="execute"
+    )
     if handled:
         return str(remote)
     _ensure_dpi_aware()
@@ -1146,7 +1228,9 @@ def execute(action: str, args: dict[str, Any]) -> str:
             )
             return f"Clicked “{ctrl.name}” in {win_label}."
         if action == "mouse":
-            return _run_impl("desktop_mouse", {**args, "target": args.get("target", "")}, "")
+            return _run_impl(
+                "desktop_mouse", {**args, "target": args.get("target", "")}, ""
+            )
     return f"Unknown desktop action {action}"
 
 

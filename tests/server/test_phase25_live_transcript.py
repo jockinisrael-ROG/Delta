@@ -12,7 +12,9 @@ def test_presence_tracks_live_transcript_and_resets_cleanly(monkeypatch):
     sentinel_mode.set_presence("idle", {"stage": "idle", "text": ""})
     assert sentinel_mode.presence()["transcript"] is None
 
-    sentinel_mode.set_presence("hearing", {"role": "user", "stage": "listening", "text": "Open Chrome and"})
+    sentinel_mode.set_presence(
+        "hearing", {"role": "user", "stage": "listening", "text": "Open Chrome and"}
+    )
     p1 = sentinel_mode.presence()
     assert p1["state"] == "hearing"
     assert p1["transcript"]["role"] == "user"
@@ -20,12 +22,15 @@ def test_presence_tracks_live_transcript_and_resets_cleanly(monkeypatch):
     assert p1["transcript"]["text"] == "Open Chrome and"
     seq1 = p1["transcript"]["seq"]
 
-    sentinel_mode.set_presence("speaking", {
-        "role": "ultron",
-        "stage": "speaking",
-        "text": "Opened Chrome.",
-        "user_text": "Open Chrome and search Python",
-    })
+    sentinel_mode.set_presence(
+        "speaking",
+        {
+            "role": "ultron",
+            "stage": "speaking",
+            "text": "Opened Chrome.",
+            "user_text": "Open Chrome and search Python",
+        },
+    )
     p2 = sentinel_mode.presence()
     assert p2["state"] == "speaking"
     assert p2["transcript"]["role"] == "ultron"
@@ -47,7 +52,11 @@ def test_presence_route_roundtrips_transcript(monkeypatch):
         "/v1/ultron/presence",
         json={
             "state": "hearing",
-            "transcript": {"role": "user", "stage": "listening", "text": "What time is it"},
+            "transcript": {
+                "role": "user",
+                "stage": "listening",
+                "text": "What time is it",
+            },
         },
     )
     assert r.status_code == 200

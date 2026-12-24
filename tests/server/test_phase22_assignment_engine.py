@@ -4,20 +4,23 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
 
-
-def test_phase22_theory_and_diagram_assignments_docx_and_pdf(tmp_path: Path, monkeypatch) -> None:
+def test_phase22_theory_and_diagram_assignments_docx_and_pdf(
+    tmp_path: Path, monkeypatch
+) -> None:
     """Theory + block diagram + flowchart + automatic-door arrow upgrade work cleanly in DOCX & PDF."""
-    from docx import Document
     import pymupdf as fitz
+    from docx import Document
+
     from ultron.server import assistant_tools, study_tools, task_context
 
     docs_dir = tmp_path / "Documents"
     docs_dir.mkdir()
     monkeypatch.setattr(assistant_tools, "_HOME", tmp_path)
     monkeypatch.setattr(assistant_tools, "_roots", lambda *_a: [docs_dir])
-    monkeypatch.setattr(study_tools.assistant_tools, "execute", lambda *_a, **_kw: "Opened.")
+    monkeypatch.setattr(
+        study_tools.assistant_tools, "execute", lambda *_a, **_kw: "Opened."
+    )
 
     src_questions = (
         "VI. Assignment\n"
@@ -50,7 +53,9 @@ def test_phase22_theory_and_diagram_assignments_docx_and_pdf(tmp_path: Path, mon
             "title": "Assignment 1 - Automation, IoT and Robotics",
             "content": content,
             "source_instructions": src_questions,
-            "references": ["Course Lecture Notes: Automation, IoT & Robotics (Pages 1-5)"],
+            "references": [
+                "Course Lecture Notes: Automation, IoT & Robotics (Pages 1-5)"
+            ],
         },
         "Prepare a Word document with a block diagram",
     )
@@ -61,7 +66,9 @@ def test_phase22_theory_and_diagram_assignments_docx_and_pdf(tmp_path: Path, mon
     doc = Document(str(out_docx))
     full_txt = "\n".join(p.text for p in doc.paragraphs)
     assert "[Block Diagram Description]" not in full_txt
-    assert "**Automation**" not in full_txt  # bold markdown rendered cleanly as native Word runs
+    assert (
+        "**Automation**" not in full_txt
+    )  # bold markdown rendered cleanly as native Word runs
     assert "Automation uses pre-programmed rules" in full_txt
     assert len(doc.inline_shapes) >= 1
     assert task_context.get_context("p22-diag").get("last_doc_verified") is True
@@ -82,8 +89,16 @@ def test_phase22_theory_and_diagram_assignments_docx_and_pdf(tmp_path: Path, mon
                     "nodes": [
                         {"id": "n1", "label": "Start", "shape": "pill"},
                         {"id": "n2", "label": "Person Detected?", "shape": "diamond"},
-                        {"id": "n3", "label": "Open Door Motor", "sublabel": "Controller triggers drive"},
-                        {"id": "n4", "label": "Keep Door Closed", "sublabel": "Idle standby"},
+                        {
+                            "id": "n3",
+                            "label": "Open Door Motor",
+                            "sublabel": "Controller triggers drive",
+                        },
+                        {
+                            "id": "n4",
+                            "label": "Keep Door Closed",
+                            "sublabel": "Idle standby",
+                        },
                     ],
                     "edges": [
                         {"from": "n1", "to": "n2"},
@@ -103,18 +118,23 @@ def test_phase22_theory_and_diagram_assignments_docx_and_pdf(tmp_path: Path, mon
         assert "Page 1" in pdf[0].get_text("text")
 
 
-def test_phase22_math_programming_pptx_and_xlsx_assignments(tmp_path: Path, monkeypatch) -> None:
+def test_phase22_math_programming_pptx_and_xlsx_assignments(
+    tmp_path: Path, monkeypatch
+) -> None:
     """Math calculations+chart, runnable Python program+doc, PPTX presentation, and XLSX with formulas+chart pass inspection."""
     from openpyxl import load_workbook
     from pptx import Presentation
     from pptx.enum.shapes import MSO_SHAPE_TYPE
+
     from ultron.server import assistant_tools, study_tools
 
     docs_dir = tmp_path / "Documents"
     docs_dir.mkdir()
     monkeypatch.setattr(assistant_tools, "_HOME", tmp_path)
     monkeypatch.setattr(assistant_tools, "_roots", lambda *_a: [docs_dir])
-    monkeypatch.setattr(study_tools.assistant_tools, "execute", lambda *_a, **_kw: "Opened.")
+    monkeypatch.setattr(
+        study_tools.assistant_tools, "execute", lambda *_a, **_kw: "Opened."
+    )
 
     # 1. Mathematics assignment with step-by-step calculation table & bar chart (PDF)
     res_math = study_tools.run(
@@ -128,14 +148,29 @@ def test_phase22_math_programming_pptx_and_xlsx_assignments(tmp_path: Path, monk
                 {
                     "heading": "1. Calculate total distance traveled for constant acceleration a = 2 m/s^2 from rest (t = 1..4s).",
                     "body": "Using s = 0.5 * a * t^2:\nAt t = 1s: s = 1 m\nAt t = 2s: s = 4 m\nAt t = 3s: s = 9 m\nAt t = 4s: s = 16 m",
-                    "rows": [["Time t (s)", "Velocity v (m/s)", "Distance s (m)"], ["1", "2", "1"], ["2", "4", "4"], ["3", "6", "9"], ["4", "8", "16"]],
-                    "chart": {"type": "line", "title": "Distance vs Time", "labels": ["1s", "2s", "3s", "4s"], "values": [1, 4, 9, 16]},
+                    "rows": [
+                        ["Time t (s)", "Velocity v (m/s)", "Distance s (m)"],
+                        ["1", "2", "1"],
+                        ["2", "4", "4"],
+                        ["3", "6", "9"],
+                        ["4", "8", "16"],
+                    ],
+                    "chart": {
+                        "type": "line",
+                        "title": "Distance vs Time",
+                        "labels": ["1s", "2s", "3s", "4s"],
+                        "values": [1, 4, 9, 16],
+                    },
                 }
             ],
         },
         "Create a math PDF with chart",
     )
-    assert "Created and verified" in res_math and "1 images" in res_math and "1 tables" in res_math
+    assert (
+        "Created and verified" in res_math
+        and "1 images" in res_math
+        and "1 tables" in res_math
+    )
 
     # 2. Programming assignment: executable Python file + formatted DOCX report with code block
     res_code = study_tools.run(
@@ -171,11 +206,24 @@ def test_phase22_math_programming_pptx_and_xlsx_assignments(tmp_path: Path, monk
             "name": "iot_architecture.pptx",
             "title": "IoT Smart Campus Architecture",
             "sections": [
-                {"heading": "System Overview", "bullets": ["Edge sensors collect temperature and motion data", "MQTT broker routes messages to analytics backend"]},
+                {
+                    "heading": "System Overview",
+                    "bullets": [
+                        "Edge sensors collect temperature and motion data",
+                        "MQTT broker routes messages to analytics backend",
+                    ],
+                },
                 {
                     "heading": "Network Topology",
-                    "bullets": ["Sensors connect to local gateway over Wi-Fi/BLE", "Gateway pushes telemetry over HTTPS"],
-                    "diagram": {"kind": "network", "title": "Campus IoT Network", "nodes": ["Sensors", "Gateway", "Cloud API", "Dashboard"]},
+                    "bullets": [
+                        "Sensors connect to local gateway over Wi-Fi/BLE",
+                        "Gateway pushes telemetry over HTTPS",
+                    ],
+                    "diagram": {
+                        "kind": "network",
+                        "title": "Campus IoT Network",
+                        "nodes": ["Sensors", "Gateway", "Cloud API", "Dashboard"],
+                    },
                 },
             ],
         },
@@ -184,7 +232,9 @@ def test_phase22_math_programming_pptx_and_xlsx_assignments(tmp_path: Path, monk
     assert "Created and verified" in res_pptx and "QC passed" in res_pptx
     prs = Presentation(str(docs_dir / "iot_architecture.pptx"))
     assert len(prs.slides) == 3
-    assert any(sh.shape_type == MSO_SHAPE_TYPE.PICTURE for s in prs.slides for sh in s.shapes)
+    assert any(
+        sh.shape_type == MSO_SHAPE_TYPE.PICTURE for s in prs.slides for sh in s.shapes
+    )
 
     # 4. Spreadsheet assignment (XLSX with formulas + native BarChart)
     res_xlsx = study_tools.run(
@@ -200,7 +250,12 @@ def test_phase22_math_programming_pptx_and_xlsx_assignments(tmp_path: Path, monk
                         ["Student", "Lab 1", "Lab 2", "Total"],
                         ["Alice", 45, 48, "=SUM(B3:C3)"],
                         ["Bob", 40, 44, "=SUM(B4:C4)"],
-                        ["Average", "=AVERAGE(B3:B4)", "=AVERAGE(C3:C4)", "=AVERAGE(D3:D4)"],
+                        [
+                            "Average",
+                            "=AVERAGE(B3:B4)",
+                            "=AVERAGE(C3:C4)",
+                            "=AVERAGE(D3:D4)",
+                        ],
                     ]
                 }
             ],
@@ -215,7 +270,9 @@ def test_phase22_math_programming_pptx_and_xlsx_assignments(tmp_path: Path, monk
     wb.close()
 
 
-def test_phase22_qc_gate_rejects_placeholders_missing_questions_and_unverified_upload(tmp_path: Path, monkeypatch) -> None:
+def test_phase22_qc_gate_rejects_placeholders_missing_questions_and_unverified_upload(
+    tmp_path: Path, monkeypatch
+) -> None:
     """QC rejects unresolved placeholders or missing source questions and blocks unverified upload/submit."""
     from ultron.server import assistant_tools, study_tools, task_context, ultron_brain
 
@@ -223,7 +280,9 @@ def test_phase22_qc_gate_rejects_placeholders_missing_questions_and_unverified_u
     docs_dir.mkdir()
     monkeypatch.setattr(assistant_tools, "_HOME", tmp_path)
     monkeypatch.setattr(assistant_tools, "_roots", lambda *_a: [docs_dir])
-    monkeypatch.setattr(study_tools.assistant_tools, "execute", lambda *_a, **_kw: "Opened.")
+    monkeypatch.setattr(
+        study_tools.assistant_tools, "execute", lambda *_a, **_kw: "Opened."
+    )
 
     conv = "p22-qc-fail"
     task_context.clear_context(conv)
@@ -260,7 +319,15 @@ def test_phase22_qc_gate_rejects_placeholders_missing_questions_and_unverified_u
     assert missing_q.startswith("QC_FAILED:") and "ii." in missing_q
 
     # Upload/Submit blocked when last_doc_verified is False
-    task_context.update_context(conv, active_browser="chrome", current_url="classroom.google.com/c/1/a/2/details", last_file=str(docs_dir / "partial_doc.docx"), last_doc_verified=False)
-    blk = ultron_brain._run_tool_raw(conv, "native_browser_action", {"action": "upload_file"}, "upload assignment")
+    task_context.update_context(
+        conv,
+        active_browser="chrome",
+        current_url="classroom.google.com/c/1/a/2/details",
+        last_file=str(docs_dir / "partial_doc.docx"),
+        last_doc_verified=False,
+    )
+    blk = ultron_brain._run_tool_raw(
+        conv, "native_browser_action", {"action": "upload_file"}, "upload assignment"
+    )
     assert "BLOCKED" in blk and "Quality Control" in blk
     task_context.clear_context(conv)
