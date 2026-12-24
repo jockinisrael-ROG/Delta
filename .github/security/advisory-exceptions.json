@@ -110,17 +110,6 @@
       "reason": "No patched Pillow release exists (13.0.0 is the latest release on PyPI). The advisory affects PIL.ImageMath integer division/modulo on untrusted expressions; DELTA does not import or call ImageMath anywhere. Re-review when Pillow ships a patched release.",
       "upstream": "https://github.com/advisories/GHSA-rr9w-vmjp-9cg9",
       "expires": "2027-03-10"
-    },
-    {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "chrono",
-      "version": "0.4.45",
-      "advisories": [
-        "RUSTSEC-2026-0543"
-      ],
-      "reason": "Maintenance-only notice (no vulnerability, no patched release). Inherited transitively through Tauri dependencies; remove once upstream migrates.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0543.html",
-      "expires": "2027-03-10"
     }
   ]
 }

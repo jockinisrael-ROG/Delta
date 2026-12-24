@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -12,6 +13,9 @@ from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("PIL") is None, reason="requires optional packages: PIL"
+)
 def test_vision_control_privacy_and_hybrid_fallback(monkeypatch) -> None:
     from PIL import Image
 
@@ -97,6 +101,10 @@ def test_vision_control_privacy_and_hybrid_fallback(monkeypatch) -> None:
     assert hit["source"] == "uia"
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("uiautomation") is None,
+    reason="requires optional packages: uiautomation",
+)
 def test_desktop_control_safety_and_clipboard(monkeypatch) -> None:
     from ultron.server import desktop_bridge, desktop_control
 
@@ -473,6 +481,9 @@ def test_desktop_bridge_and_pc_control_verification(monkeypatch, tmp_path) -> No
     )
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("PIL") is None, reason="requires optional packages: PIL"
+)
 def test_desktop_orb_restored_original_with_executing_support() -> None:
     from ultron import ultron_desktop
 
@@ -565,6 +576,10 @@ def test_phase13_orb_voice_and_hud_unified_conversation(monkeypatch) -> None:
     assert all(m.get("role") != "system" for m in captured["json"]["messages"])
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("uiautomation") is None,
+    reason="requires optional packages: uiautomation",
+)
 def test_phase13_observe_screen_grounded_elements_and_ordinal_click(
     monkeypatch,
 ) -> None:
@@ -750,6 +765,13 @@ def test_phase13_native_browser_ordinal_cards_comments_subscribe(monkeypatch) ->
         ultron_brain._DRAFTS.pop(conv, None)
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("PIL") is None
+    or importlib.util.find_spec("docx") is None
+    or importlib.util.find_spec("pptx") is None
+    or importlib.util.find_spec("openpyxl") is None,
+    reason="requires optional packages: PIL, docx, pptx, openpyxl",
+)
 def test_phase13_study_pdf_docx_pptx_xlsx_code_execution_and_exam_prep(
     tmp_path, monkeypatch
 ) -> None:

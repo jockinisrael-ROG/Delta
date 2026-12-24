@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import importlib.util
+
 import numpy as np
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -32,6 +35,9 @@ def test_sentinel_mode_always_locks_to_purple_orb(tmp_path, monkeypatch):
     assert res.json()["look"] == "orb"
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("PIL") is None, reason="requires optional packages: PIL"
+)
 def test_desktop_orb_frames_and_tray_colors_are_purple():
     for st in ("idle", "hearing", "thinking", "speaking", "error"):
         frames = ultron_desktop.orb_frames(st, 96)
@@ -50,6 +56,9 @@ def test_desktop_orb_frames_and_tray_colors_are_purple():
         assert b > r > g, (st, r, g, b)
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("PIL") is None, reason="requires optional packages: PIL"
+)
 def test_desktop_orb_clean_circular_silhouette_and_zero_stray_border_pixels():
     for st in ("idle", "hearing", "thinking", "speaking", "error"):
         frames = ultron_desktop.orb_frames(st, 128)

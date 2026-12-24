@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 from unittest.mock import patch
+
+import pytest
 
 from ultron.server import (
     assistant_tools,
@@ -165,6 +168,11 @@ def test_organize_folder_preview_and_verified_execution(tmp_path: Path):
         assert (fake_dl / ".env").is_file()  # Untouched secret file
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("docx") is None
+    or importlib.util.find_spec("pptx") is None,
+    reason="requires optional packages: docx, pptx",
+)
 def test_read_document_supports_docx_and_pptx(tmp_path: Path):
     docs_dir = tmp_path / "Documents"
     docs_dir.mkdir()
@@ -457,6 +465,10 @@ def test_phase17_application_independent_routing_and_isolation():
     task_context.clear_context(conv)
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("pptx") is None or importlib.util.find_spec("PIL") is None,
+    reason="requires optional packages: pptx, PIL",
+)
 def test_phase17_wrong_tool_intercept_and_replan_loop(monkeypatch, tmp_path: Path):
     monkeypatch.setenv("ULTRON_LOCAL_ONLY", "1")
     conv = "phase17-replan"
@@ -542,6 +554,13 @@ def test_phase17_wrong_tool_intercept_and_replan_loop(monkeypatch, tmp_path: Pat
     task_context.clear_context(conv)
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("docx") is None
+    or importlib.util.find_spec("pptx") is None
+    or importlib.util.find_spec("openpyxl") is None
+    or importlib.util.find_spec("PIL") is None,
+    reason="requires optional packages: docx, pptx, openpyxl, PIL",
+)
 def test_phase17_multi_slide_pptx_docx_xlsx_verification(tmp_path: Path):
     docs_dir = tmp_path / "Documents"
     docs_dir.mkdir()
@@ -569,6 +588,10 @@ def test_phase17_multi_slide_pptx_docx_xlsx_verification(tmp_path: Path):
         assert "metrics_sheet.xlsx" in x_out and "3 rows" in x_out
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("uiautomation") is None,
+    reason="requires optional packages: uiautomation",
+)
 def test_phase18_classroom_ordered_plan_and_no_early_exit(monkeypatch, tmp_path: Path):
     monkeypatch.setenv("ULTRON_LOCAL_ONLY", "1")
     conv = "phase18-no-early-stop"
@@ -780,6 +803,10 @@ def test_phase18_browser_click_resolves_element_id_and_query_url():
     task_context.clear_context(conv)
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("uiautomation") is None,
+    reason="requires optional packages: uiautomation",
+)
 def test_phase18_classroom_course_link_over_your_work_and_url_or_search():
     from ultron.server import native_browser
 
@@ -842,6 +869,10 @@ def test_phase18_classroom_course_link_over_your_work_and_url_or_search():
     assert "classroom.google.com" in out.lower()
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("uiautomation") is None,
+    reason="requires optional packages: uiautomation",
+)
 def test_phase18_ordered_progress_gating_and_site_aware_nudge():
     conv = "phase18-gating"
     task_context.clear_context(conv)

@@ -2,9 +2,18 @@
 
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 
+import pytest
 
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("PIL") is None
+    or importlib.util.find_spec("docx") is None
+    or importlib.util.find_spec("pymupdf") is None,
+    reason="requires optional packages: PIL, docx, pymupdf",
+)
 def test_phase22_theory_and_diagram_assignments_docx_and_pdf(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -118,6 +127,12 @@ def test_phase22_theory_and_diagram_assignments_docx_and_pdf(
         assert "Page 1" in pdf[0].get_text("text")
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("PIL") is None
+    or importlib.util.find_spec("pptx") is None
+    or importlib.util.find_spec("openpyxl") is None,
+    reason="requires optional packages: PIL, pptx, openpyxl",
+)
 def test_phase22_math_programming_pptx_and_xlsx_assignments(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -270,6 +285,10 @@ def test_phase22_math_programming_pptx_and_xlsx_assignments(
     wb.close()
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("PIL") is None or importlib.util.find_spec("docx") is None,
+    reason="requires optional packages: PIL, docx",
+)
 def test_phase22_qc_gate_rejects_placeholders_missing_questions_and_unverified_upload(
     tmp_path: Path, monkeypatch
 ) -> None:

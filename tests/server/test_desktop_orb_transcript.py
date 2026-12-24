@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import ctypes
+import sys
+
+import pytest
 
 from ultron import ultron_desktop
 
@@ -92,6 +95,9 @@ def test_app_transcript_lifecycle_listening_final_speaking_and_clear():
     assert app.get_transcript() is None
 
 
+@pytest.mark.skipif(
+    sys.platform != "win32", reason="requires Windows tkinter and ctypes.windll"
+)
 def test_real_tk_widget_above_orb_overlay_follows_drag_and_is_transparent_clickthrough(
     monkeypatch,
 ):

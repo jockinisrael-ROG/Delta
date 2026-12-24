@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
+
+import pytest
 
 from ultron.server import native_browser, task_context, ultron_brain
 
@@ -86,6 +89,10 @@ def test_inspect_chrome_profiles_picks_owners_karunya_account_and_persists_safel
         assert forbidden not in raw
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("uiautomation") is None,
+    reason="requires optional packages: uiautomation",
+)
 def test_open_gcr_from_personal_account_switches_to_karunya_and_verifies_courses(
     tmp_path, monkeypatch
 ):
@@ -251,6 +258,10 @@ def test_all_classroom_phrases_route_to_karunya_classroom(monkeypatch):
     assert all(n == "native_open_site" for n, _ in seen_calls)
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("uiautomation") is None,
+    reason="requires optional packages: uiautomation",
+)
 def test_signed_out_karunya_account_refuses_personal_fallback_and_resumes(
     tmp_path, monkeypatch
 ):
