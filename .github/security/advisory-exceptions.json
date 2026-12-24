@@ -121,39 +121,6 @@
       "reason": "Maintenance-only notice (no vulnerability, no patched release). Inherited transitively through Tauri dependencies; remove once upstream migrates.",
       "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0543.html",
       "expires": "2027-03-10"
-    },
-    {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "zbus_names",
-      "version": "3.0.0",
-      "advisories": [
-        "RUSTSEC-2026-0371"
-      ],
-      "reason": "zbus 4 (required transitively by keyring 3 through secret-service 4) uses standalone zbus_names 3.0.0. Same maintenance-only notice already tracked for zbus_names 4.3.2; not a vulnerability.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0371.html",
-      "expires": "2027-03-10"
-    },
-    {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "zvariant",
-      "version": "4.2.0",
-      "advisories": [
-        "RUSTSEC-2026-0370"
-      ],
-      "reason": "zbus 4 (required transitively by keyring 3 through secret-service 4) uses standalone zvariant 4.2.0. Same maintenance-only notice already tracked for zvariant 5.12.0; not a vulnerability.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0370.html",
-      "expires": "2027-03-10"
-    },
-    {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "zvariant_derive",
-      "version": "4.2.0",
-      "advisories": [
-        "RUSTSEC-2026-0372"
-      ],
-      "reason": "zbus 4 (required transitively by keyring 3 through secret-service 4) uses standalone zvariant_derive 4.2.0. Same maintenance-only notice already tracked for zvariant_derive 5.12.0; not a vulnerability.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0372.html",
-      "expires": "2027-03-10"
     }
   ]
 }
